@@ -1,0 +1,100 @@
+//                      _                 _       _
+//                   __| |_   _  ___ _ __| | __ _| |__
+//                  / _` | | | |/ _ \ '__| |/ _` | '_ \
+//                 | (_| | |_| |  __/ |  | | (_| | |_) |
+//                  \__,_|\__, |\___|_|  |_|\__,_|_.__/
+//                        |_ _/
+//
+//         Making Population Genetic Software That Doesn't Suck
+//
+//  TreeTests.swift
+//  IlexTests
+//
+//  Created by Rodney Dyer on 2026.12.17.
+//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//
+
+import Foundation
+import SwiftData
+import Testing
+@testable import Ilex
+
+/// Tests for tree labels, export state, leaf numbering and applying a position.
+@MainActor
+struct TreeTests {
+    private let container = ModelContainerFactory.makeInMemory()
+    private let created = Date(timeIntervalSince1970: 0)
+
+    private func makeTree(collector: String? = "RD") -> Tree {
+        let tree = Tree(treeNumber: 12, collector: collector, createdAt: created)
+        container.mainContext.insert(tree)
+        return tree
+    }
+
+    @Test func labelCombinesCollectorAndNumber() {
+        #expect(makeTree().label == "RD-12")
+        #expect(makeTree(collector: nil).label == "12")
+        #expect(makeTree(collector: "  ").label == "12")
+    }
+
+    @Test func newTreeNeedsExport() {
+        #expect(makeTree().needsExport)
+    }
+
+    @Test func exportingDoesNotCountAsAnEdit() {
+        let tree = makeTree()
+        let exportTime = created.addingTimeInterval(60)
+        tree.markExported(at: exportTime)
+        #expect(tree.updatedAt == created)
+        #expect(!tree.needsExport)
+    }
+
+    @Test func editingAfterExportNeedsExportAgain() {
+        let tree = makeTree()
+        tree.markExported(at: created.addingTimeInterval(60))
+        tree.touch(created.addingTimeInterval(120))
+        #expect(tree.needsExport)
+    }
+
+    @Test func removingALeafRenumbersTheRest() throws {
+        let tree = makeTree()
+        let context = container.mainContext
+        for _ in 0..<4 {
+            tree.addLeaf(in: context)
+        }
+        let second = try #require(tree.sortedLeaves.dropFirst().first)
+        tree.removeLeaf(second, in: context)
+        #expect(tree.sortedLeaves.map(\.position) == [1, 2, 3])
+    }
+
+    @Test func sexRoundTripsThroughItsStoredCode() {
+        let tree = makeTree()
+        #expect(tree.sex == nil)
+        tree.sex = .female
+        #expect(tree.sexCode == "female")
+        #expect(tree.sex == .female)
+    }
+
+    @Test func settingAPhotoReplacesTheOldOne() throws {
+        let tree = makeTree()
+        let context = container.mainContext
+        tree.setPhoto(Data([1]), in: context)
+        tree.setPhoto(Data([2]), in: context)
+        #expect(tree.photos?.count == 1)
+        #expect(tree.photo?.imageData == Data([2]))
+        tree.removePhoto(in: context)
+        #expect(tree.photo == nil)
+    }
+
+    @Test func applyingAPositionStoresItAndTouchesTheTree() throws {
+        let tree = makeTree()
+        let start = created
+        let readings = [GPSReading(latitude: 37.5, longitude: -77.4, horizontalAccuracy: 4, timestamp: start)]
+        let position = try #require(AveragedPosition(readings: readings, since: start, maximumAccuracy: 20))
+        tree.apply(position)
+        #expect(tree.hasLocation)
+        #expect(tree.latitude == 37.5)
+        #expect(tree.sampleCountGPS == 1)
+        #expect(tree.updatedAt > created)
+    }
+}
