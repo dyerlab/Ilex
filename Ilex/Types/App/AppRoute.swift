@@ -20,6 +20,10 @@ import Foundation
 enum AppRoute: Hashable {
     /// The searchable list of all trees.
     case treeList
-    /// The editor for one tree.
-    case tree(Tree)
+    /// The editor for one tree; `capturesLocation` starts background GPS capture, as for a just-added tree.
+    case tree(Tree, capturesLocation: Bool = false)
+    /// The export screen.
+    case export
+    /// The settings screen.
+    case settings
 }

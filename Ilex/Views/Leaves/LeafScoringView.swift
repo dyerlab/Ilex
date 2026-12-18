@@ -10,9 +10,9 @@
 //  LeafScoringView.swift
 //  Ilex
 //
-//  Scoring is a run: score a leaf, tap Next, repeat. An untouched leaf created by
+//  Labelling is a run: label a leaf, tap Next, repeat. An untouched leaf created by
 //  this screen is removed when it closes, however it closes, so abandoned blank
-//  leaves never reach the data.
+//  leaves never reach the data; a branch left with nothing on it goes too.
 //
 //  Created by Rodney Dyer on 2026.12.17.
 //  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
@@ -20,25 +20,27 @@
 
 import SwiftData
 import SwiftUI
+import UIKit
 
-/// Sheet for scoring a tree's leaves one after another, or for editing one existing leaf.
+/// Sheet for labelling a branch's leaves one after another, or for editing one existing leaf.
 struct LeafScoringView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
-    let tree: Tree
-    private let editedLeaf: LeafScore?
-    @State private var leaf: LeafScore?
+    let branch: Branch
+    private let editedLeaf: Leaf?
+    @State private var leaf: Leaf?
+    @State private var collectorID = CollectorIdentity.current()
     @FocusState private var isEditingNotes: Bool
 
     // MARK: - Initialization
 
-    /// Creates the scoring sheet.
+    /// Creates the labelling sheet.
     ///
     /// - Parameters:
-    ///   - tree: Tree whose leaves are scored.
-    ///   - leaf: An existing leaf to edit first; `nil` starts a new leaf.
-    init(tree: Tree, editing leaf: LeafScore? = nil) {
-        self.tree = tree
+    ///   - branch: Branch whose leaves are labelled.
+    ///   - leaf: An existing leaf to edit; `nil` starts a new leaf.
+    init(branch: Branch, editing leaf: Leaf? = nil) {
+        self.branch = branch
         self.editedLeaf = leaf
         _leaf = State(initialValue: leaf)
     }
@@ -62,50 +64,73 @@ struct LeafScoringView: View {
         }
         .onAppear {
             if leaf == nil {
-                leaf = tree.addLeaf(in: modelContext)
+                leaf = branch.addLeaf(in: modelContext)
             }
         }
         .onDisappear(perform: discardBlankLeaf)
     }
 
-    private func scoringContent(for leaf: LeafScore) -> some View {
-        VStack(spacing: Constants.scoringSectionSpacing) {
-            Text("Tree \(tree.label) · \(tree.scoredLeafCount) leaves scored")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            LeafCategoryBar(leaf: leaf)
-            TextField("Notes about this leaf",
-                      text: Binding(get: { leaf.notes ?? "" }, set: { leaf.setNotes($0) }),
-                      axis: .vertical)
-                .lineLimit(Constants.notesLineRange)
-                .textFieldStyle(.roundedBorder)
-                .focused($isEditingNotes)
-            Spacer()
+    // Scrolls when space is short (landscape, a resized window, large text) while Next Leaf stays pinned.
+    private func scoringContent(for leaf: Leaf) -> some View {
+        ScrollView {
+            VStack(spacing: Constants.scoringSectionSpacing) {
+                Text(header)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                if let data = leaf.imageData, let image = UIImage(data: data) {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(maxHeight: Constants.photoMaximumHeight)
+                        .clipShape(.rect(cornerRadius: Constants.photoCornerRadius))
+                        .accessibilityLabel(Text("Leaf \(leaf.position)"))
+                }
+                LeafLabelPanel(leaf: leaf, collectorID: collectorID)
+                TextField("Notes about this leaf",
+                          text: Binding(get: { leaf.notes ?? "" }, set: { leaf.setNotes($0) }),
+                          axis: .vertical)
+                    .lineLimit(Constants.notesLineRange)
+                    .textFieldStyle(.roundedBorder)
+                    .focused($isEditingNotes)
+            }
+            .padding()
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .bottom) {
             Button(action: nextLeaf) {
                 Label("Next Leaf", systemImage: "arrow.right")
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.glassProminent)
             .controlSize(.large)
-            .disabled(!leaf.isScored)
+            .disabled(!leaf.isLabelled)
+            .padding()
         }
-        .padding()
+    }
+
+    private var header: String {
+        let treeLabel = branch.tree?.label ?? ""
+        return String(localized: "Tree \(treeLabel) · \(branch.unitTitle) · \(branch.labelledLeafCount) labelled")
     }
 
     // MARK: - Actions
 
     private func nextLeaf() {
         isEditingNotes = false
-        leaf = tree.addLeaf(in: modelContext)
+        leaf = branch.addLeaf(in: modelContext)
     }
 
-    /// Removes the current leaf if this screen created it and nothing was recorded on it.
+    /// Removes the current leaf if this screen created it and nothing was recorded on it,
+    /// then the branch if that left it empty.
     private func discardBlankLeaf() {
-        guard let leaf,
-              leaf.persistentModelID != editedLeaf?.persistentModelID,
-              !leaf.isScored,
-              leaf.notes == nil else { return }
-        tree.removeLeaf(leaf, in: modelContext)
+        if let leaf,
+           leaf.persistentModelID != editedLeaf?.persistentModelID,
+           !leaf.isLabelled,
+           leaf.notes == nil,
+           leaf.imageData == nil {
+            branch.removeLeaf(leaf, in: modelContext)
+        }
+        branch.tree?.removeBranchIfEmpty(branch, in: modelContext)
     }
 }
 
@@ -113,13 +138,16 @@ struct LeafScoringView: View {
 
 #Preview("New Leaves") {
     let container = ModelContainerFactory.makePreview()
-    LeafScoringView(tree: Tree.previewSample(in: container))
-        .modelContainer(container)
+    if let branch = Tree.previewSample(in: container).sortedBranches.first {
+        LeafScoringView(branch: branch)
+            .modelContainer(container)
+    }
 }
 
 #Preview("Edit Leaf") {
     let container = ModelContainerFactory.makePreview()
-    let tree = Tree.previewSample(in: container)
-    LeafScoringView(tree: tree, editing: tree.sortedLeaves.last)
-        .modelContainer(container)
+    if let branch = Tree.previewSample(in: container).sortedBranches.first {
+        LeafScoringView(branch: branch, editing: branch.sortedLeaves.last)
+            .modelContainer(container)
+    }
 }

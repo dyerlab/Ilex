@@ -10,8 +10,10 @@
 //  LeafCategoryButton.swift
 //  Ilex
 //
-//  Selected buttons use the prominent glass style rather than only a colour
-//  change, so the state stays readable in bright sun and with Reduce Transparency.
+//  Selected buttons use prominent glass filled with a dark tint and white text;
+//  unselected ones use plain glass with primary-coloured text. Both keep strong
+//  contrast in sun and in dark mode, and a checkmark marks selection so it never
+//  depends on colour alone.
 //
 //  Created by Rodney Dyer on 2026.12.17.
 //  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
@@ -19,12 +21,15 @@
 
 import SwiftUI
 
-/// A large toggle button for one leaf category.
+/// A large toggle button for one leaf label.
 struct LeafCategoryButton: View {
-    let title: LocalizedStringResource
+    @ScaledMetric(relativeTo: .caption) private var minimumHeight = Constants.categoryButtonHeight
+    let title: String
     let systemImage: String
     let isOn: Bool
     let tint: Color
+    /// Text in place of the checkmark when on, such as a count.
+    var badge: String?
     let action: () -> Void
 
     var body: some View {
@@ -41,11 +46,29 @@ struct LeafCategoryButton: View {
                 Image(systemName: systemImage)
                     .font(.title2)
                 Text(title)
-                    .font(.caption)
+                    .font(.caption.weight(isOn ? .semibold : .regular))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
-            .frame(maxWidth: .infinity, minHeight: Constants.categoryButtonHeight)
+            .foregroundStyle(isOn ? Color.white : Color.primary)
+            .frame(maxWidth: .infinity, minHeight: minimumHeight)
+            .overlay(alignment: .topTrailing) {
+                if isOn, let badge {
+                    Text(badge)
+                        .font(.caption.weight(.bold).monospacedDigit())
+                        .foregroundStyle(tint)
+                        .padding(.horizontal, Constants.categoryBadgePadding)
+                        .background(.white, in: .capsule)
+                        .padding(-Constants.categoryCheckmarkInset)
+                        .accessibilityHidden(true)
+                } else if isOn {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.caption)
+                        .foregroundStyle(.white)
+                        .padding(-Constants.categoryCheckmarkInset)
+                        .accessibilityHidden(true)
+                }
+            }
         }
         .tint(tint)
         .accessibilityAddTraits(isOn ? .isSelected : [])
@@ -54,10 +77,22 @@ struct LeafCategoryButton: View {
 
 // MARK: - Previews
 
-#Preview {
+#Preview("States") {
     HStack {
-        LeafCategoryButton(title: "Clean", systemImage: "leaf", isOn: true, tint: .green) {}
-        LeafCategoryButton(title: "Caterpillar", systemImage: "ant", isOn: false, tint: .orange) {}
+        LeafCategoryButton(title: "Clean", systemImage: "leaf", isOn: true, tint: Constants.cleanTint) {}
+        LeafCategoryButton(title: "Leaf mine", systemImage: "scribble.variable", isOn: true,
+                           tint: Constants.damageTint, badge: "3") {}
+        LeafCategoryButton(title: "Chewing", systemImage: "circle.dashed", isOn: false, tint: Constants.damageTint) {}
     }
     .padding()
+}
+
+#Preview("Dark") {
+    HStack {
+        LeafCategoryButton(title: "Clean", systemImage: "leaf", isOn: false, tint: Constants.cleanTint) {}
+        LeafCategoryButton(title: "Fungal spot", systemImage: "circle.hexagongrid", isOn: true,
+                           tint: Constants.lookalikeTint) {}
+    }
+    .padding()
+    .preferredColorScheme(.dark)
 }

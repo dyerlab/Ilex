@@ -67,7 +67,7 @@ struct TreeListView: View {
                 modelContext.delete(tree)
             }
         } message: { tree in
-            Text("Its \(tree.sortedLeaves.count) leaf scores and its photos are deleted too. This can't be undone.")
+            Text("Its \(tree.allLeaves.count) leaves, their labels and its photos are deleted too. This can't be undone.")
         }
     }
 

@@ -17,4 +17,4 @@
 //
 
 /// The current tree photo model.
-typealias TreePhoto = SchemaV1.TreePhoto
+typealias TreePhoto = SchemaV2.TreePhoto

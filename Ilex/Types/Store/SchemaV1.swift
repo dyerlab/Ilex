@@ -15,7 +15,8 @@
 //  schema is deployed every change must be additive: add fields, never rename or
 //  remove them. CloudKit also forbids unique constraints, and needs every stored
 //  property optional or defaulted and every relationship optional with an inverse.
-//  Until that first deployment, V1 may still be edited in place.
+//  V1 is frozen: it is the shape of the first field test's stores, which
+//  IlexMigrationPlan moves to SchemaV2. Never edit it.
 //
 //  Created by Rodney Dyer on 2026.12.17.
 //  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.

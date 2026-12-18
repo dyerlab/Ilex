@@ -17,9 +17,9 @@
 import SwiftData
 import SwiftUI
 
-/// One scored leaf in a tree's leaf list.
+/// One leaf in a branch's leaf list.
 struct LeafRow: View {
-    let leaf: LeafScore
+    let leaf: Leaf
 
     var body: some View {
         LabeledContent {
@@ -38,7 +38,7 @@ struct LeafRow: View {
 #Preview {
     let container = ModelContainerFactory.makePreview()
     List {
-        ForEach(Tree.previewSample(in: container).sortedLeaves) { leaf in
+        ForEach(Tree.previewSample(in: container).allLeaves) { leaf in
             LeafRow(leaf: leaf)
         }
     }

@@ -1,0 +1,27 @@
+{
+  "id": "holly",
+  "version": 0,
+  "title": "American holly herbivory (field test)",
+  "species": "Ilex opaca",
+  "unitName": "Branch",
+  "unitNamePlural": "Branches",
+  "units": [
+    { "key": "N", "title": "North" },
+    { "key": "E", "title": "East" },
+    { "key": "S", "title": "South" },
+    { "key": "W", "title": "West" },
+    { "key": "unknown", "title": "Not recorded" }
+  ],
+  "labelGroups": [
+    { "key": "clean", "title": "Clean", "role": "clear" },
+    { "key": "damage", "title": "Damage", "role": "damage" }
+  ],
+  "labels": [
+    { "key": "clean", "title": "Clean", "kind": "presence", "group": "clean",
+      "excludesGroups": ["damage"], "systemImage": "leaf" },
+    { "key": "miner", "title": "Miner", "kind": "presence", "group": "damage", "systemImage": "scribble" },
+    { "key": "caterpillar", "title": "Caterpillar", "kind": "presence", "group": "damage", "systemImage": "ant" },
+    { "key": "holes", "title": "Holes", "kind": "presence", "group": "damage", "systemImage": "circle.dashed" },
+    { "key": "other", "title": "Other", "kind": "presence", "group": "damage", "systemImage": "questionmark.circle" }
+  ]
+}

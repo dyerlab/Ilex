@@ -23,6 +23,7 @@ import UIKit
 /// The Location section of the tree form: saved position, live capture progress and capture controls.
 struct TreeLocationSection: View {
     @Environment(\.openURL) private var openURL
+    @AppStorage(SettingsKey.targetReadings) private var targetReadings = LocationCapture.defaultTargetReadings
     let tree: Tree
     let capture: LocationCapture
 
@@ -48,7 +49,7 @@ struct TreeLocationSection: View {
         switch capture.phase {
         case .idle, .finished(.some):
             Button(tree.hasLocation ? "Re-capture Location" : "Capture Location", systemImage: "location") {
-                capture.start()
+                capture.start(targetReadings: targetReadings)
             }
         case .waitingForPermission:
             Label("Waiting for location permission…", systemImage: "location")
@@ -66,7 +67,7 @@ struct TreeLocationSection: View {
                     .foregroundStyle(.secondary)
             }
             Button("Try Again", systemImage: "arrow.counterclockwise") {
-                capture.start()
+                capture.start(targetReadings: targetReadings)
             }
         }
     }

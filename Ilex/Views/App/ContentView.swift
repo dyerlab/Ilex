@@ -25,7 +25,8 @@ struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \Tree.treeNumber) private var trees: [Tree]
     @State private var path: [AppRoute] = []
-    @State private var newlyAddedTreeID: PersistentIdentifier?
+    @AppStorage(SettingsKey.collector) private var collector = ""
+    @AppStorage(SettingsKey.nextTreeNumber) private var storedNextTreeNumber = 0
 
     // MARK: - Body
 
@@ -33,14 +34,19 @@ struct ContentView: View {
         NavigationStack(path: $path) {
             TreeMapView(addTree: addTree,
                         openTree: { path.append(.tree($0)) },
-                        showList: { path.append(.treeList) })
+                        showList: { path.append(.treeList) },
+                        showExport: { path.append(.export) },
+                        showSettings: { path.append(.settings) })
                 .navigationDestination(for: AppRoute.self) { route in
                     switch route {
                     case .treeList:
                         TreeListView(addTree: addTree)
-                    case .tree(let tree):
-                        TreeFormView(tree: tree,
-                                     capturesLocationOnAppear: tree.persistentModelID == newlyAddedTreeID)
+                    case .tree(let tree, let capturesLocation):
+                        TreeFormView(tree: tree, capturesLocationOnAppear: capturesLocation)
+                    case .export:
+                        ExportView()
+                    case .settings:
+                        SettingsView()
                     }
                 }
         }
@@ -49,12 +55,17 @@ struct ContentView: View {
     // MARK: - Actions
 
     private func addTree() {
-        // Highest number + 1 is a stand-in; step 7 replaces it with the stored per-collector counter.
-        let next = (trees.map(\.treeNumber).max() ?? 0) + 1
-        let tree = Tree(treeNumber: next)
+        let next = TreeNumbering.next(stored: storedNextTreeNumber, existing: trees.map(\.treeNumber))
+        storedNextTreeNumber = next + 1
+        let tree = Tree(treeNumber: next,
+                        collector: collector.isEmpty ? nil : collector,
+                        collectorID: CollectorIdentity.current())
         modelContext.insert(tree)
-        newlyAddedTreeID = tree.persistentModelID
-        path.append(.tree(tree))
+        // Save before navigating: a new model's identifier is temporary until the first save, and autosave
+        // swapping it mid-navigation changes the route's identity, which rebuilds the form and drops the
+        // GPS capture it just started. If the save fails, autosave retries and the form still opens.
+        try? modelContext.save()
+        path.append(.tree(tree, capturesLocation: true))
     }
 }
 

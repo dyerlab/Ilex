@@ -30,12 +30,14 @@ extension Tree {
         let leavesCollected: Int
         let seedsCollected: Int
         let notes: String?
-        /// One entry per scored leaf; an empty array means a clean leaf.
-        let leafDamages: [[LeafDamage]]
+        /// Leaves per branch unit; each leaf is a list of `key` or `key=count` labels.
+        let branchLeaves: [(unit: String, leaves: [[String]])]
     }
 
     /// Collector initials used on the sample trees.
     private static let sampleCollector = "RD"
+    /// Collector ID used on the sample trees and labels.
+    static let sampleCollectorID = "00000000-0000-0000-0000-0000000000AB"
     /// Typical reported accuracy of a good phone fix, in metres.
     private static let sampleAccuracy = 4.5
     /// Typical spread of 20 s of readings, in metres.
@@ -46,13 +48,14 @@ extension Tree {
     private static let sampleValues: [SampleValues] = [
         SampleValues(latitude: 37.5485, longitude: -77.4530, sex: .female, dbh: 18.5,
                      leavesCollected: 20, seedsCollected: 12, notes: "Heavy fruit set on the south side.",
-                     leafDamages: [[], [.miner], [.miner, .holes], [], [.caterpillar]]),
+                     branchLeaves: [("N", [["none"], ["mine=2"], ["mine=1", "chewing"]]),
+                                    ("E", [["none", "fungal"], ["mine_opened=1"], ["chewing"]])]),
         SampleValues(latitude: 37.5492, longitude: -77.4511, sex: .male, dbh: 31.0,
                      leavesCollected: 20, seedsCollected: 0, notes: nil,
-                     leafDamages: [[], [], [.other]]),
+                     branchLeaves: [("S", [["none"], ["unsure"], ["puncture", "none"]])]),
         SampleValues(latitude: 37.5478, longitude: -77.4547, sex: nil, dbh: nil,
                      leavesCollected: 15, seedsCollected: 0, notes: "No flowers yet; check sex in spring.",
-                     leafDamages: []),
+                     branchLeaves: []),
     ]
 
     /// Inserts three sample trees, with scored leaves, for previews and tests.
@@ -60,7 +63,7 @@ extension Tree {
     /// - Parameter context: Context to insert into.
     static func insertSamples(into context: ModelContext) {
         for (index, value) in sampleValues.enumerated() {
-            let tree = Tree(treeNumber: index + 1, collector: sampleCollector)
+            let tree = Tree(treeNumber: index + 1, collector: sampleCollector, collectorID: sampleCollectorID)
             tree.latitude = value.latitude
             tree.longitude = value.longitude
             tree.horizontalAccuracy = sampleAccuracy
@@ -75,15 +78,27 @@ extension Tree {
             if index == 0, let photo = samplePhotoData() {
                 tree.setPhoto(photo, in: context)
             }
-            for damages in value.leafDamages {
-                let leaf = tree.addLeaf(in: context)
-                if damages.isEmpty {
-                    leaf.toggleClean()
-                }
-                for damage in damages {
-                    leaf.toggle(damage)
+            for (unit, leaves) in value.branchLeaves {
+                let branch = tree.branch(for: unit, in: context)
+                for labels in leaves {
+                    let leaf = branch.addLeaf(in: context)
+                    for entry in labels {
+                        applySampleLabel(entry, to: leaf, in: context)
+                    }
                 }
             }
+        }
+    }
+
+    /// Applies one `key` or `key=count` sample label.
+    private static func applySampleLabel(_ entry: String, to leaf: Leaf, in context: ModelContext) {
+        let parts = entry.split(separator: "=")
+        guard let key = parts.first, let spec = ProtocolLibrary.current.label(String(key)) else { return }
+        if spec.kind == .count {
+            let count = parts.dropFirst().first.flatMap { Int($0) } ?? 1
+            leaf.setCount(spec, to: count, by: sampleCollectorID, in: context)
+        } else {
+            leaf.toggle(spec, by: sampleCollectorID, in: context)
         }
     }
 

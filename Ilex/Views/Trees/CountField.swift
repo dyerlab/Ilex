@@ -24,6 +24,7 @@ struct CountField: View {
     /// Largest count accepted by the stepper.
     private static let maximumCount = 9_999
 
+    @ScaledMetric private var fieldWidth = Constants.countFieldWidth
     let title: LocalizedStringKey
     @Binding var value: Int
 
@@ -33,7 +34,7 @@ struct CountField: View {
                 TextField(title, value: $value, format: .number)
                     .keyboardType(.numberPad)
                     .multilineTextAlignment(.trailing)
-                    .frame(maxWidth: Constants.countFieldWidth)
+                    .frame(maxWidth: fieldWidth)
                 Stepper(title, value: $value, in: 0...Self.maximumCount)
                     .labelsHidden()
             }

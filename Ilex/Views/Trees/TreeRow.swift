@@ -27,7 +27,7 @@ struct TreeRow: View {
                 .font(.headline)
             Text("""
                 \(sexText) · \(tree.leavesCollected) leaves · \(tree.seedsCollected) seeds · \
-                \(tree.scoredLeafCount) scored
+                \(tree.labelledLeafCount) labelled
                 """)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)

@@ -18,4 +18,4 @@
 //
 
 /// The current tree model.
-typealias Tree = SchemaV1.Tree
+typealias Tree = SchemaV2.Tree

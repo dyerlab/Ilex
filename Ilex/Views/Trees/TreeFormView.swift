@@ -20,14 +20,13 @@
 import SwiftData
 import SwiftUI
 
-/// Editor for one tree: sex, DBH, notes, photo, lab collections, leaf scores and location.
+/// Editor for one tree: sex, DBH, notes, photo, lab collections, branches and location.
 struct TreeFormView: View {
     @Environment(\.modelContext) private var modelContext
     let tree: Tree
     private let capturesLocationOnAppear: Bool
-    @State private var isScoringNewLeaves = false
-    @State private var leafBeingEdited: LeafScore?
     @State private var capture = LocationCapture()
+    @AppStorage(SettingsKey.targetReadings) private var targetReadings = LocationCapture.defaultTargetReadings
     @State private var hasStartedAutomaticCapture = false
 
     // MARK: - Initialization
@@ -71,20 +70,14 @@ struct TreeFormView: View {
                 CountField(title: "Leaves", value: binding(\.leavesCollected))
                 CountField(title: "Seeds", value: binding(\.seedsCollected))
             }
-            leafSection
+            branchSection
             TreeLocationSection(tree: tree, capture: capture)
         }
         .navigationTitle("Tree \(tree.label)")
-        .sheet(isPresented: $isScoringNewLeaves) {
-            LeafScoringView(tree: tree)
-        }
-        .sheet(item: $leafBeingEdited) { leaf in
-            LeafScoringView(tree: tree, editing: leaf)
-        }
         .task {
             guard capturesLocationOnAppear, !hasStartedAutomaticCapture, !tree.hasLocation else { return }
             hasStartedAutomaticCapture = true
-            capture.start()
+            capture.start(targetReadings: targetReadings)
         }
         .onChange(of: capture.phase) { _, phase in
             if case .finished(let position?) = phase {
@@ -101,30 +94,23 @@ struct TreeFormView: View {
 
     // MARK: - Sections
 
-    private var leafSection: some View {
+    private var branchSection: some View {
         Section {
-            ForEach(tree.sortedLeaves) { leaf in
-                Button {
-                    leafBeingEdited = leaf
+            ForEach(tree.displayedUnits) { unit in
+                NavigationLink {
+                    BranchView(tree: tree, unit: unit)
                 } label: {
-                    LeafRow(leaf: leaf)
+                    BranchRow(unit: unit, branch: tree.branch(for: unit.key))
                 }
-                .tint(.primary)
-            }
-            .onDelete { offsets in
-                let leaves = tree.sortedLeaves
-                for index in offsets {
-                    tree.removeLeaf(leaves[index], in: modelContext)
-                }
-            }
-            Button("Score Leaves", systemImage: "leaf") {
-                isScoringNewLeaves = true
             }
         } header: {
-            Text("Leaf Scores")
+            Text(tree.samplingProtocol.unitNamePlural)
         } footer: {
-            if tree.scoredLeafCount > 0 {
-                Text("\(tree.scoredLeafCount) scored, \(tree.cleanLeafCount) clean")
+            if tree.labelledLeafCount > 0 {
+                Text("""
+                    \(tree.labelledLeafCount) leaves labelled on \(tree.sampledBranchCount) of \
+                    \(tree.samplingProtocol.units.count) \(tree.samplingProtocol.unitNamePlural.lowercased())
+                    """)
             }
         }
     }

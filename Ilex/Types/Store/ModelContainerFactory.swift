@@ -31,7 +31,7 @@ enum ModelContainerFactory {
     ///
     /// - Returns: A container using the current schema and migration plan.
     static func makeShared() -> ModelContainer {
-        let schema = Schema(versionedSchema: SchemaV1.self)
+        let schema = Schema(versionedSchema: SchemaV2.self)
         let database: ModelConfiguration.CloudKitDatabase = cloudSyncEnabled ? .private(cloudKitContainerID) : .none
         let configuration = ModelConfiguration("Ilex",
                                                schema: schema,
@@ -50,7 +50,7 @@ enum ModelContainerFactory {
     ///
     /// - Returns: A container that never touches disk or iCloud.
     static func makeInMemory() -> ModelContainer {
-        let schema = Schema(versionedSchema: SchemaV1.self)
+        let schema = Schema(versionedSchema: SchemaV2.self)
         let configuration = ModelConfiguration(schema: schema,
                                                isStoredInMemoryOnly: true,
                                                cloudKitDatabase: .none)

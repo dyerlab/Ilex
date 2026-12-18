@@ -28,9 +28,12 @@ struct TreeMapView: View {
     @State private var camera: MapCameraPosition = .userLocation(fallback: .automatic)
     @State private var selectedTreeID: PersistentIdentifier?
     @State private var permissionManager = CLLocationManager()
+    @AppStorage(SettingsKey.mapAppearance) private var appearance = MapAppearance.standard
     let addTree: () -> Void
     let openTree: (Tree) -> Void
     let showList: () -> Void
+    let showExport: () -> Void
+    let showSettings: () -> Void
 
     // MARK: - Body
 
@@ -43,7 +46,7 @@ struct TreeMapView: View {
                     .tag(tree.persistentModelID)
             }
         }
-        .mapStyle(.standard(elevation: .realistic))
+        .mapStyle(appearance.mapStyle)
         .mapControls {
             MapUserLocationButton()
             MapCompass()
@@ -54,7 +57,20 @@ struct TreeMapView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
+                // Labelled with the style it switches to, so the icon says what a tap will do.
+                Button(appearance.toggled.title, systemImage: appearance.toggled.systemImage) {
+                    appearance = appearance.toggled
+                }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
                 Button("Tree List", systemImage: "list.bullet", action: showList)
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                // Less-used actions live in an overflow menu so the bar stays short.
+                Menu("More", systemImage: "ellipsis") {
+                    Button("Export", systemImage: "square.and.arrow.up", action: showExport)
+                    Button("Settings", systemImage: "gearshape", action: showSettings)
+                }
             }
             ToolbarItem(placement: .bottomBar) {
                 Button(action: addTree) {
@@ -85,7 +101,7 @@ struct TreeMapView: View {
 
 #Preview {
     NavigationStack {
-        TreeMapView(addTree: {}, openTree: { _ in }, showList: {})
+        TreeMapView(addTree: {}, openTree: { _ in }, showList: {}, showExport: {}, showSettings: {})
     }
     .modelContainer(ModelContainerFactory.makePreview())
 }

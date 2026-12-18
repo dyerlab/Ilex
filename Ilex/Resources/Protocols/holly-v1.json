@@ -1,0 +1,57 @@
+{
+  "id": "holly",
+  "version": 1,
+  "title": "American holly herbivory",
+  "species": "Ilex opaca",
+  "unitName": "Branch",
+  "unitNamePlural": "Branches",
+  "units": [
+    { "key": "N", "title": "North" },
+    { "key": "E", "title": "East" },
+    { "key": "S", "title": "South" },
+    { "key": "W", "title": "West" }
+  ],
+  "labelGroups": [
+    { "key": "none", "title": "No Herbivory", "role": "clear" },
+    { "key": "herbivory", "title": "Herbivory", "role": "damage" },
+    { "key": "lookalike", "title": "Not Herbivory", "role": "lookalike" },
+    { "key": "unsure", "title": "Can't Tell", "role": "unsure" }
+  ],
+  "labels": [
+    { "key": "none", "title": "No herbivory", "kind": "presence", "group": "none",
+      "excludesGroups": ["herbivory"], "systemImage": "leaf",
+      "detail": "No herbivore damage. Can be combined with look-alikes." },
+    { "key": "mine", "title": "Leaf mine", "kind": "count", "group": "herbivory",
+      "systemImage": "scribble.variable",
+      "detail": "Intact Phytomyza ilicicola blotch mines; each is about one larva." },
+    { "key": "mine_opened", "title": "Opened mine", "kind": "count", "group": "herbivory",
+      "systemImage": "scissors",
+      "detail": "Mines torn open by a bird or parasitoid." },
+    { "key": "chewing", "title": "Chewing", "kind": "presence", "group": "herbivory",
+      "systemImage": "circle.dashed",
+      "detail": "Missing tissue at the edge or holes through the leaf." },
+    { "key": "scraping", "title": "Scraping", "kind": "presence", "group": "herbivory",
+      "systemImage": "aqi.medium", "provisional": true,
+      "detail": "Surface scraping, skeletonizing or stippling (scale insects, mites)." },
+    { "key": "fungal", "title": "Fungal spot", "kind": "presence", "group": "lookalike",
+      "systemImage": "circle.hexagongrid" },
+    { "key": "puncture", "title": "Spine puncture", "kind": "presence", "group": "lookalike",
+      "systemImage": "smallcircle.filled.circle" },
+    { "key": "tear", "title": "Tear", "kind": "presence", "group": "lookalike",
+      "systemImage": "bolt.horizontal",
+      "detail": "Mechanical tear." },
+    { "key": "unsure", "title": "Can't tell", "kind": "presence", "group": "unsure",
+      "exclusive": true, "systemImage": "questionmark.circle",
+      "detail": "Kept, but left out of training until someone resolves it." }
+  ],
+  "card": {
+    "title": "Holly herbivory card · letter",
+    "markerSizeMM": 25.4,
+    "markers": [
+      { "corner": "topLeft", "centerMM": [0, 0], "bits": ["#.#.", "#.##", ".##.", "...#"] },
+      { "corner": "topRight", "centerMM": [165.1, 0], "bits": ["#...", ".##.", "..##", "..#."] },
+      { "corner": "bottomLeft", "centerMM": [0, 228.6], "bits": ["..##", "#.##", "....", "##.#"] },
+      { "corner": "bottomRight", "centerMM": [165.1, 228.6], "bits": [".##.", "...#", "##.#", "...#"] }
+    ]
+  }
+}
