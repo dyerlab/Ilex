@@ -37,6 +37,17 @@ nonisolated struct HerbivoryCategory: Hashable, Sendable, Identifiable {
     /// Stable identity for SwiftUI.
     var id: String { key }
 
+    /// What summaries group by: single damage types by title, so labels with the same name in different
+    /// protocols (holly v0's `miner` and v2's `mine`, both "Miner") are one category; other categories by key.
+    var groupingKey: String {
+        role == .damage && damageIndex != nil ? "damage:" + title.lowercased() : key
+    }
+
+    /// This category with another colour slot.
+    func withDamageIndex(_ index: Int) -> HerbivoryCategory {
+        HerbivoryCategory(key: key, title: title, role: role, damageIndex: index)
+    }
+
     /// Key of the "two or more damage types" category.
     static let multipleKey = "multiple"
     /// Key of the "no herbivory" category.
@@ -99,9 +110,13 @@ nonisolated struct HerbivorySummary: Sendable {
             guard let category = Self.category(of: entry.labels.map(\.key), in: entry.protocol) else { continue }
             labelled += 1
             if category.role == .damage { damaged += 1 }
-            counts[category.key, default: 0] += 1
-            categories[category.key] = category
-            order[category.key] = Self.sortOrder(of: category)
+            let group = category.groupingKey
+            counts[group, default: 0] += 1
+            // The same damage type can sit at different places in different protocols; keep the earliest.
+            if categories[group].map({ ($0.damageIndex ?? 0) > (category.damageIndex ?? 0) }) ?? true {
+                categories[group] = category
+            }
+            order[group] = Self.sortOrder(of: categories[group] ?? category)
             for label in entry.labels {
                 guard let spec = entry.protocol.label(label.key), spec.kind == .count,
                       let index = entry.protocol.labels.firstIndex(of: spec) else { continue }
@@ -109,9 +124,10 @@ nonisolated struct HerbivorySummary: Sendable {
                 countTotals[spec.title] = (spec.title, current + label.value, index)
             }
         }
-        slices = counts.keys
+        let sorted = counts.keys
             .sorted { (order[$0] ?? 0, $0) < (order[$1] ?? 0, $1) }
             .compactMap { key in categories[key].map { Slice(category: $0, leaves: counts[key] ?? 0) } }
+        slices = Self.separatingColors(sorted)
         labelledLeaves = labelled
         unlabelledLeaves = entries.count - labelled
         damagedLeaves = damaged
@@ -153,6 +169,20 @@ nonisolated struct HerbivorySummary: Sendable {
                                      role: .lookalike, damageIndex: nil)
         }
         return nil
+    }
+
+    /// Gives each damage type its own colour slot. Within one protocol they already differ; across protocols two
+    /// types can share a position (holly v0's "Caterpillar" and v2's "Miner out" are both second), so later ones
+    /// move to the next free slot.
+    private static func separatingColors(_ slices: [Slice]) -> [Slice] {
+        var used = Set<Int>()
+        return slices.map { slice in
+            guard let index = slice.category.damageIndex else { return slice }
+            var free = index
+            while used.contains(free) { free += 1 }
+            used.insert(free)
+            return free == index ? slice : Slice(category: slice.category.withDamageIndex(free), leaves: slice.leaves)
+        }
     }
 
     /// No herbivory first, then single damage types in protocol order, multiple, look-alikes, can't tell.

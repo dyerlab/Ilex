@@ -45,6 +45,7 @@ nonisolated enum ExportPackager {
         try Data(snapshot.branchesCSV.utf8).write(to: folder.appending(path: "branches.csv"))
         try Data(snapshot.leavesCSV.utf8).write(to: folder.appending(path: "leaves.csv"))
         try Data(snapshot.labelsCSV.utf8).write(to: folder.appending(path: "labels.csv"))
+        try Data(snapshot.cardsCSV.utf8).write(to: folder.appending(path: "cards.csv"))
         for photo in snapshot.photos {
             let subfolder = folder.appending(path: photo.folder, directoryHint: .isDirectory)
             try fileManager.createDirectory(at: subfolder, withIntermediateDirectories: true)

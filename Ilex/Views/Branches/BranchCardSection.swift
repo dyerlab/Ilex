@@ -164,7 +164,11 @@ struct CardPhotoRow: View {
         HStack {
             ThumbnailImage(data: photo.imageData)
             VStack(alignment: .leading, spacing: Constants.rowLineSpacing) {
-                Text("\(photo.leavesFound) leaves · \(photo.markersFound) of 4 markers")
+                if photo.processedAt == nil {
+                    Text("Not processed")
+                } else {
+                    Text("\(photo.leavesFound) leaves · \(photo.markersFound) of 4 markers")
+                }
                 if let note = photo.processingNote {
                     Text(note)
                         .font(.caption)

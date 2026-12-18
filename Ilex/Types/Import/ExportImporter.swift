@@ -20,8 +20,9 @@
 //    caterpillar/holes/other columns. Leaves become one "unknown" branch with
 //    holly v0 labels, exactly as the store migration does for the same data.
 //  - Current: trees, branches, leaves and labels CSVs with photos/, cards/ and
-//    leaves/ images. Everything comes back except what exports leave out (leaf
-//    outlines, which card photo a leaf came from, and card processing details).
+//    leaves/ images. Exports made after 1.0.1 also have cards.csv (what processing
+//    found on each card photo) and each leaf's card photo and outline, so those
+//    come back too; older exports leave cards unprocessed and leaves unlinked.
 //
 //  Created by Rodney Dyer on 2026.12.18.
 //  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
@@ -45,6 +46,8 @@ nonisolated struct ExportContents: Sendable {
     let branches: CSVTable?
     let leaves: CSVTable?
     let labels: CSVTable?
+    /// Card photos and what processing found; `nil` in exports up to 1.0.1.
+    let cards: CSVTable?
     /// Image files by path within the export folder, e.g. "photos/<name>.jpg".
     let files: [String: Data]
 
@@ -84,7 +87,8 @@ nonisolated struct ExportContents: Sendable {
         }
         let isFieldTest = labels == nil && (leaves?.header.contains("clean") ?? !trees.header.contains("protocol_id"))
         return ExportContents(format: isFieldTest ? .fieldTest : .current, trees: trees,
-                              branches: try table("branches.csv"), leaves: leaves, labels: labels, files: files)
+                              branches: try table("branches.csv"), leaves: leaves, labels: labels,
+                              cards: try table("cards.csv"), files: files)
     }
 }
 
@@ -142,6 +146,8 @@ enum ExportImporter {
         let branchesByTree = Dictionary(grouping: contents.branches?.rows ?? [], by: { $0["tree_id"] ?? "" })
         let leavesByBranch = Dictionary(grouping: contents.leaves?.rows ?? [], by: { $0["branch_id"] ?? "" })
         let labelsByLeaf = Dictionary(grouping: contents.labels?.rows ?? [], by: { $0["leaf_id"] ?? "" })
+        let cardsByPhoto = Dictionary((contents.cards?.rows ?? []).map { ($0["card_photo_id"] ?? "", $0) },
+                                      uniquingKeysWith: { first, _ in first })
 
         for row in contents.trees.rows {
             guard let id = Field.uuid(row["tree_id"]) else { continue }
@@ -168,7 +174,7 @@ enum ExportImporter {
             case .current:
                 for branchRow in branchesByTree[row["tree_id"] ?? ""] ?? [] {
                     addBranch(branchRow, to: tree, leaves: leavesByBranch, labels: labelsByLeaf,
-                              files: contents.files, summary: &summary, in: context)
+                              cards: cardsByPhoto, files: contents.files, summary: &summary, in: context)
                 }
             }
         }
@@ -242,7 +248,8 @@ enum ExportImporter {
 
     private static func addBranch(_ row: [String: String], to tree: Tree,
                                   leaves: [String: [[String: String]]], labels: [String: [[String: String]]],
-                                  files: [String: Data], summary: inout ImportSummary, in context: ModelContext) {
+                                  cards: [String: [String: String]], files: [String: Data],
+                                  summary: inout ImportSummary, in context: ModelContext) {
         let branch = Branch(id: Field.uuid(row["branch_id"]) ?? UUID(), unit: Field.text(row["unit"]) ?? "",
                             createdAt: Field.date(row["created_at"]) ?? tree.createdAt)
         context.insert(branch)
@@ -259,6 +266,9 @@ enum ExportImporter {
                                     createdAt: branch.createdAt)
             context.insert(photo)
             photo.branch = branch
+            if let card = cards[photo.id.uuidString] {
+                restoreProcessing(card, to: photo)
+            }
             summary.images += 1
         }
         for leafRow in leaves[row["branch_id"] ?? ""] ?? [] {
@@ -268,6 +278,8 @@ enum ExportImporter {
             context.insert(leaf)
             leaf.areaMM2 = Field.double(leafRow["area_mm2"])
             leaf.notes = Field.text(leafRow["notes"])
+            leaf.photoID = Field.uuid(leafRow["card_photo_id"])
+            leaf.outline = Field.text(leafRow["outline_mm"])
             if let name = Field.text(leafRow["image_file"]) {
                 if let data = files["\(ExportBuilder.leavesFolder)/\(name)"] {
                     leaf.imageData = data
@@ -296,6 +308,17 @@ enum ExportImporter {
                 summary.labels += 1
             }
         }
+    }
+
+    /// Puts back what processing found on a card photo, from its `cards.csv` row.
+    private static func restoreProcessing(_ row: [String: String], to photo: BranchPhoto) {
+        photo.createdAt = Field.date(row["created_at"]) ?? photo.createdAt
+        photo.processingNote = Field.text(row["processing_note"])
+        guard let processedAt = Field.date(row["processed_at"]) else { return }
+        photo.processedAt = processedAt
+        photo.pixelsPerMM = Field.double(row["pixels_per_mm"]) ?? 0
+        photo.markersFound = Field.int(row["markers_found"]) ?? 0
+        photo.leavesFound = Field.int(row["leaves_found"]) ?? 0
     }
 }
 

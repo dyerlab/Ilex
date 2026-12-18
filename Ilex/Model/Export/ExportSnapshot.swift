@@ -31,6 +31,8 @@ nonisolated struct ExportSnapshot: Sendable {
     let leavesCSV: String
     /// Contents of `labels.csv`.
     let labelsCSV: String
+    /// Contents of `cards.csv`.
+    let cardsCSV: String
     /// Images for the `photos/`, `cards/` and `leaves/` folders.
     let photos: [ExportPhoto]
 }

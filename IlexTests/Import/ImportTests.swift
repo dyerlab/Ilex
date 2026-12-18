@@ -184,6 +184,19 @@ struct ImportTests {
         let label = try #require(leaf.sortedLabels.first)
         label.confidence = 0.8
         label.verifiedBy = "ABC"
+        let processedAt = Date(timeIntervalSince1970: 1_800_000_000)
+        let card = BranchPhoto(imageData: try Self.tinyJPEG(.blue), pixelsPerMM: 10.25)
+        source.mainContext.insert(card)
+        card.branch = branch
+        card.markersFound = 4
+        card.leavesFound = 3
+        card.processedAt = processedAt
+        card.processingNote = "Two leaves touching"
+        let unprocessed = BranchPhoto(imageData: try Self.tinyJPEG(.green))
+        source.mainContext.insert(unprocessed)
+        unprocessed.branch = branch
+        leaf.photoID = card.id
+        leaf.outline = "[[1.5,2],[30,4.25],[12,40]]"
 
         let snapshot = ExportBuilder.snapshot(of: trees, collector: "RD", date: .now, exportID: UUID(),
                                               appVersion: "test")
@@ -209,6 +222,13 @@ struct ImportTests {
         #expect(copiedBranch.id == branch.id && copiedBranch.compassHeading == 12)
         let copiedLeaf = try #require(copiedBranch.sortedLeaves.first)
         #expect(copiedLeaf.id == leaf.id && copiedLeaf.areaMM2 == 812.5 && copiedLeaf.imageData == leaf.imageData)
+        #expect(copiedLeaf.photoID == card.id && copiedLeaf.outline == leaf.outline)
+        let copiedCard = try #require(copiedBranch.sortedPhotos.first { $0.id == card.id })
+        #expect(copiedCard.markersFound == 4 && copiedCard.leavesFound == 3 && copiedCard.pixelsPerMM == 10.25)
+        #expect(copiedCard.processingNote == "Two leaves touching")
+        #expect(abs((copiedCard.processedAt ?? .distantPast).timeIntervalSince(processedAt)) < 1)
+        let copiedUnprocessed = try #require(copiedBranch.sortedPhotos.first { $0.id == unprocessed.id })
+        #expect(copiedUnprocessed.processedAt == nil && copiedUnprocessed.markersFound == 0)
         let copiedLabel = try #require(copiedLeaf.sortedLabels.first)
         #expect(copiedLabel.id == label.id && copiedLabel.confidence == 0.8 && copiedLabel.verifiedBy == "ABC")
         #expect(HerbivorySummary(leaves: copy.allLeaves).slices.map(\.leaves)

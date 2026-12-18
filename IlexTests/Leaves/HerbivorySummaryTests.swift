@@ -68,6 +68,22 @@ struct HerbivorySummaryTests {
         #expect(HerbivorySummary.category(of: ["miner", "holes"], in: legacy)?.key == HerbivoryCategory.multipleKey)
     }
 
+    @Test func sameNamedDamageAcrossProtocolsIsOneCategoryWithDistinctColors() throws {
+        let legacy = try #require(ProtocolLibrary.find(id: "holly", version: 0))
+        let current = try #require(ProtocolLibrary.find(id: "holly", version: 2))
+        let summary = HerbivorySummary(entries: [
+            (legacy, [(key: "miner", value: 1)]),
+            (current, [(key: "mine", value: 2)]),
+            (legacy, [(key: "caterpillar", value: 1)]),
+            (current, [(key: "mine_opened", value: 1)]),
+        ])
+        // v0 "Miner" and v2 "Miner" merge; v0 "Caterpillar" and v2 "Miner out" stay apart.
+        #expect(summary.slices.map(\.category.title) == ["Miner", "Caterpillar", "Miner out"])
+        #expect(summary.slices.map(\.leaves) == [2, 1, 1])
+        let indices = summary.slices.compactMap(\.category.damageIndex)
+        #expect(Set(indices).count == indices.count, "each damage type gets its own colour")
+    }
+
     @Test func everyLabelOnItsOwnGivesACategory() {
         for samplingProtocol in ProtocolLibrary.all {
             for label in samplingProtocol.labels {

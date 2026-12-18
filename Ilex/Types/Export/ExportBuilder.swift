@@ -41,6 +41,13 @@ enum ExportBuilder {
     static let leafColumns = [
         "tree_id", "tree_label", "branch_id", "unit", "leaf_id", "leaf_number", "labels",
         "area_mm2", "image_file", "notes", "created_at", "exported_on", "export_id",
+        "card_photo_id", "outline_mm",
+    ]
+    /// Columns of `cards.csv`: one row per card photo, with what processing found.
+    static let cardColumns = [
+        "tree_id", "tree_label", "branch_id", "unit", "card_photo_id", "card_file", "pixels_per_mm",
+        "markers_found", "leaves_found", "processed_at", "processing_note", "created_at",
+        "exported_on", "export_id",
     ]
     /// Columns of `labels.csv`.
     static let labelColumns = [
@@ -60,6 +67,8 @@ enum ExportBuilder {
     private static let measurementDecimals = 1
     /// Decimals for model confidences.
     private static let confidenceDecimals = 3
+    /// Decimals for card scale in pixels per millimetre.
+    private static let scaleDecimals = 3
 
     /// Row-level values shared by every row of one export.
     private struct Stamp {
@@ -86,6 +95,9 @@ enum ExportBuilder {
         let treeRows = sorted.map { treeRow($0, stamp: stamp, appVersion: appVersion) }
         let branches = sorted.flatMap { tree in tree.sortedBranches.map { (tree, $0) } }
         let branchRows = branches.map { branchRow($1, of: $0, stamp: stamp) }
+        let cardRows = branches.flatMap { tree, branch in
+            branch.sortedPhotos.map { cardRow($0, on: branch, of: tree, stamp: stamp) }
+        }
         let leaves = branches.flatMap { tree, branch in branch.sortedLeaves.map { (tree, branch, $0) } }
         let leafRows = leaves.map { leafRow($2, on: $1, of: $0, stamp: stamp) }
         let labelRows = leaves.flatMap { tree, branch, leaf in
@@ -96,6 +108,7 @@ enum ExportBuilder {
                               branchesCSV: CSVFormat.file(header: branchColumns, rows: branchRows),
                               leavesCSV: CSVFormat.file(header: leafColumns, rows: leafRows),
                               labelsCSV: CSVFormat.file(header: labelColumns, rows: labelRows),
+                              cardsCSV: CSVFormat.file(header: cardColumns, rows: cardRows),
                               photos: images(of: sorted))
     }
 
@@ -187,6 +200,19 @@ enum ExportBuilder {
             CSVFormat.number(leaf.areaMM2, decimals: measurementDecimals),
             leaf.imageData == nil ? "" : leafFileName(leaf, of: branch, tree: tree),
             leaf.notes ?? "", CSVFormat.timestamp(leaf.createdAt), stamp.exportedOn, stamp.exportID,
+            leaf.photoID?.uuidString ?? "", leaf.outline ?? "",
+        ]
+    }
+
+    private static func cardRow(_ photo: BranchPhoto, on branch: Branch, of tree: Tree, stamp: Stamp) -> [String] {
+        [
+            tree.id.uuidString, tree.label, branch.id.uuidString, branch.unit, photo.id.uuidString,
+            photo.imageData == nil ? "" : cardFileName(photo, of: branch, tree: tree),
+            photo.processedAt == nil ? "" : CSVFormat.number(photo.pixelsPerMM, decimals: scaleDecimals),
+            photo.processedAt == nil ? "" : String(photo.markersFound),
+            photo.processedAt == nil ? "" : String(photo.leavesFound),
+            CSVFormat.timestamp(photo.processedAt), photo.processingNote ?? "",
+            CSVFormat.timestamp(photo.createdAt), stamp.exportedOn, stamp.exportID,
         ]
     }
 
