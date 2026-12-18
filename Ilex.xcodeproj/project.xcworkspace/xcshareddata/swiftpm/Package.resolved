@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/dyerlab/DyerlabFoundation",
       "state" : {
-        "revision" : "c049f7090beca9cf92dc4dc84c5d2296634bc422",
-        "version" : "0.3.2"
+        "revision" : "616af4f2bba60ce423b74b27db7dcae9cf2ee6d9",
+        "version" : "0.3.4"
       }
     }
   ],

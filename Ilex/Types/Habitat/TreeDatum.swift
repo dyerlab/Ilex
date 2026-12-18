@@ -52,38 +52,3 @@ extension TreeDatum {
                   herbivory: summary.damagedFraction, landCover: landCover)
     }
 }
-
-/// A least-squares line y = intercept + slope · x.
-nonisolated struct LinearFit: Sendable, Equatable {
-    let slope: Double
-    let intercept: Double
-    /// Pearson correlation.
-    let r: Double
-    /// Number of points.
-    let n: Int
-
-    /// Fits a line, or `nil` with fewer than 3 points or no spread in x.
-    init?(_ points: [(x: Double, y: Double)]) {
-        let n = points.count
-        guard n >= 3 else { return nil }
-        let meanX = points.map(\.x).reduce(0, +) / Double(n)
-        let meanY = points.map(\.y).reduce(0, +) / Double(n)
-        var sxx = 0.0, syy = 0.0, sxy = 0.0
-        for point in points {
-            let dx = point.x - meanX, dy = point.y - meanY
-            sxx += dx * dx
-            syy += dy * dy
-            sxy += dx * dy
-        }
-        guard sxx > 0 else { return nil }
-        slope = sxy / sxx
-        intercept = meanY - slope * meanX
-        r = syy > 0 ? sxy / (sxx * syy).squareRoot() : 0
-        self.n = n
-    }
-
-    /// The line's value at x.
-    func y(at x: Double) -> Double {
-        intercept + slope * x
-    }
-}

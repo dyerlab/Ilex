@@ -20,7 +20,6 @@
 //  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
 //
 
-import Charts
 import PresentationZenCore
 import SwiftData
 import SwiftUI
@@ -178,7 +177,7 @@ struct ExploreView: View {
 
 // MARK: - Charts
 
-/// One dot per tree for each sex, with the sex's mean as a bar.
+/// One dot per tree for each sex, with the sex's mean marked.
 private struct SexStripChart: View {
     @ScaledMetric private var height = Constants.exploreChartHeight
     let data: [TreeDatum]
@@ -186,36 +185,17 @@ private struct SexStripChart: View {
     let axisTitle: String
 
     var body: some View {
-        let points = data.compactMap { datum in value(datum).map { (datum, $0) } }
-        let sexes = [TreeSex?.some(.female), .some(.male), .none].filter { sex in points.contains { $0.0.sex == sex } }
-        Chart {
-            ForEach(points, id: \.0.id) { datum, value in
-                PointMark(x: .value("Sex", datum.sex.displayTitle),
-                          y: .value(axisTitle, value))
-                    .foregroundStyle(datum.sex.displayColor.opacity(0.75))
-                    .symbolSize(60)
-                    .position(by: .value("Tree", datum.id.uuidString), span: .ratio(0.5))
-            }
-            ForEach(sexes, id: \.self) { sex in
-                let values = points.filter { $0.0.sex == sex }.map(\.1)
-                RuleMark(xStart: .value("Sex", sex.displayTitle), xEnd: .value("Sex", sex.displayTitle),
-                         y: .value("Mean", values.reduce(0, +) / Double(values.count)))
-                    .lineStyle(StrokeStyle(lineWidth: 0))
-                    .annotation(position: .overlay) {
-                        Capsule()
-                            .fill(.primary)
-                            .frame(width: 44, height: 3)
-                    }
-            }
-        }
-        .chartYScale(domain: 0...1)
-        .chartYAxis {
-            AxisMarks(format: .percent.precision(.fractionLength(0)), values: [0, 0.25, 0.5, 0.75, 1])
-        }
-        .chartYAxisLabel(axisTitle)
-        .chartXScale(domain: sexes.map(\.displayTitle))
-        .frame(height: height)
-        .padding(.vertical, Constants.rowLineSpacing)
+        StripPlot(TreeDatum.stripTable(data, value: value),
+                  yLabel: axisTitle,
+                  groupColors: TreeDatum.sexColors,
+                  yDomain: 0...1,
+                  formatYAxis: Self.percent)
+            .frame(height: height)
+            .padding(.vertical, Constants.rowLineSpacing)
+    }
+
+    static func percent(_ value: Double) -> String {
+        value.formatted(.percent.precision(.fractionLength(0)))
     }
 }
 
@@ -226,81 +206,37 @@ private struct GradientScatterChart: View {
     let gradient: HabitatGradient
 
     var body: some View {
-        let sexes: [TreeSex?] = [.female, .male, nil]
-        let fits = sexes.compactMap { sex -> (TreeSex?, LinearFit)? in
-            let points = data.filter { $0.sex == sex }.compactMap { datum in
-                datum.share(of: gradient).flatMap { x in datum.herbivory.map { (x: x, y: $0) } }
-            }
-            return LinearFit(points).map { (sex, $0) }
-        }
-        Chart {
-            ForEach(data) { datum in
-                if let x = datum.share(of: gradient), let y = datum.herbivory {
-                    PointMark(x: .value(gradient.title, x), y: .value("Herbivory", y))
-                        .foregroundStyle(by: .value("Sex", datum.sex.displayTitle))
-                        .symbol(by: .value("Sex", datum.sex.displayTitle))
-                        .symbolSize(Double(min(max(datum.labelledLeaves, 4), 40)) * 6)
-                        .opacity(0.8)
-                }
-            }
-            ForEach(fits, id: \.0) { sex, fit in
-                ForEach([0.0, 1.0], id: \.self) { x in
-                    LineMark(x: .value(gradient.title, x), y: .value("Herbivory", min(max(fit.y(at: x), 0), 1)),
-                             series: .value("Fit", sex.displayTitle))
-                        .foregroundStyle(sex.displayColor)
-                        .lineStyle(StrokeStyle(lineWidth: 2, dash: [5, 4]))
-                }
-            }
-        }
-        .chartForegroundStyleScale(domain: sexes.map(\.displayTitle), range: sexes.map(\.displayColor))
-        .chartXScale(domain: 0...1)
-        .chartYScale(domain: 0...1)
-        .chartXAxis { AxisMarks(format: .percent.precision(.fractionLength(0)), values: [0, 0.25, 0.5, 0.75, 1]) }
-        .chartYAxis { AxisMarks(format: .percent.precision(.fractionLength(0)), values: [0, 0.25, 0.5, 0.75, 1]) }
-        .chartXAxisLabel(String(localized: "\(gradient.title) around the tree"))
-        .chartYAxisLabel("Leaves with herbivory")
-        .frame(height: height)
-        .padding(.vertical, Constants.rowLineSpacing)
+        ScatterPlot(TreeDatum.scatterTable(data, gradient: gradient),
+                    xLabel: String(localized: "\(gradient.title) around the tree"),
+                    yLabel: String(localized: "Leaves with herbivory"),
+                    style: .compact,
+                    seriesColors: TreeDatum.sexColors,
+                    showsFitLines: true,
+                    xDomain: 0...1,
+                    yDomain: 0...1,
+                    formatXAxis: SexStripChart.percent,
+                    formatYAxis: SexStripChart.percent)
+            .frame(height: height)
+            .padding(.vertical, Constants.rowLineSpacing)
     }
 }
 
 /// A 100% land-cover bar per tree, sorted by the gradient, with a legend of the classes present.
 private struct TreeCompositionChart: View {
-    @ScaledMetric private var labelWidth = Constants.exploreTreeLabelWidth
+    @ScaledMetric private var barHeight = Constants.exploreRowHeight
     let data: [TreeDatum]
     let gradient: HabitatGradient
 
     var body: some View {
-        let sorted = data.sorted { ($0.share(of: gradient) ?? 0) > ($1.share(of: gradient) ?? 0) }
-        let present = LandCoverClass.all.filter { landCover in
-            sorted.contains { ($0.landCover?.cellCounts[landCover.code] ?? 0) > 0 }
-        }
-        VStack(alignment: .leading, spacing: Constants.rowLineSpacing) {
-            ForEach(sorted) { datum in
-                if let landCover = datum.landCover {
-                    HStack(spacing: Constants.categoryIconSpacing) {
-                        Text(datum.label)
-                            .font(.caption.monospacedDigit())
-                            .frame(width: labelWidth, alignment: .leading)
-                        LandCoverBar(composition: landCover, height: Constants.exploreRowHeight)
-                    }
-                }
-            }
-            WrappingHStack(alignment: .leading, horizontalSpacing: Constants.heroLegendSpacing,
-                           verticalSpacing: Constants.rowLineSpacing) {
-                ForEach(present) { landCover in
-                    HStack(spacing: Constants.categoryIconSpacing) {
-                        Circle()
-                            .fill(landCover.color)
-                            .frame(width: Constants.mapLegendSwatch, height: Constants.mapLegendSwatch)
-                        Text(landCover.name)
-                    }
-                }
-            }
-            .font(.caption)
-            .padding(.top, Constants.rowLineSpacing)
-        }
-        .padding(.vertical, Constants.rowLineSpacing)
+        let bars = data
+            .sorted { ($0.share(of: gradient) ?? 0) > ($1.share(of: gradient) ?? 0) }
+            .compactMap { datum in datum.landCover.map { (name: datum.label, composition: $0) } }
+        StackedBarPlot(LandCoverComposition.barsTable(bars),
+                       seriesColors: LandCoverClass.colorsByName,
+                       showsLegend: true,
+                       cornerRadius: 3,
+                       barHeight: barHeight)
+            .padding(.vertical, Constants.rowLineSpacing)
     }
 }
 

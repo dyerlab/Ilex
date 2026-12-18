@@ -14,7 +14,7 @@
 //  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
 //
 
-import Charts
+import PresentationZenCore
 import SwiftData
 import SwiftUI
 
@@ -34,14 +34,10 @@ struct LandCoverBar: View {
     }
 
     var body: some View {
-        Chart(composition.classesByShare, id: \.landCover.code) { item in
-            BarMark(x: .value("Share", item.fraction), stacking: .normalized)
-                .foregroundStyle(item.landCover.color)
-        }
-        .chartXAxis(.hidden)
-        .chartYAxis(.hidden)
-        .chartLegend(.hidden)
-        .clipShape(.rect(cornerRadius: Constants.thumbnailCornerRadius))
+        StackedBarPlot(composition.barTable(),
+                       seriesColors: LandCoverClass.colorsByName,
+                       style: .sparkline,
+                       cornerRadius: Constants.thumbnailCornerRadius)
         .frame(height: height)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Land cover"))

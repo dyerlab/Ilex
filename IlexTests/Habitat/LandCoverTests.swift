@@ -19,6 +19,7 @@
 //
 
 import Foundation
+import PresentationZenCore
 import Testing
 @testable import Ilex
 
@@ -109,11 +110,20 @@ struct LandCoverTests {
         try? FileManager.default.removeItem(at: folder)
     }
 
-    @Test func linearFit() throws {
-        let fit = try #require(LinearFit([(0, 1), (1, 3), (2, 5), (3, 7)]))
-        #expect(abs(fit.slope - 2) < 1e-12 && abs(fit.intercept - 1) < 1e-12 && abs(fit.r - 1) < 1e-12)
-        #expect(LinearFit([(0, 1), (1, 2)]) == nil)
-        #expect(LinearFit([(1, 1), (1, 2), (1, 3)]) == nil)
+    @MainActor @Test func chartTablesPutSexesInOrderAndSkipMissingValues() {
+        func datum(_ sex: TreeSex?, herbivory: Double?, forest: Int) -> TreeDatum {
+            TreeDatum(id: UUID(), label: "T", sex: sex, labelledLeaves: 5, herbivory: herbivory,
+                      landCover: LandCoverComposition(radius: 250, product: "NLCD 2021",
+                                                      cellCounts: [41: forest, 24: 10 - forest], fetchedAt: .now))
+        }
+        let data = [datum(nil, herbivory: 0.5, forest: 5), datum(.male, herbivory: nil, forest: 2),
+                    datum(.male, herbivory: 0.2, forest: 8), datum(.female, herbivory: 0.4, forest: 3)]
+        let strip = TreeDatum.stripTable(data) { $0.herbivory }.plotRows
+        #expect(strip.map(\.x.stringValue) == [TreeSex?.some(.female), .some(.male), .none].map(\.displayTitle))
+        let scatter = TreeDatum.scatterTable(data, gradient: .forest).plotRows
+        #expect(scatter.map(\.xDouble) == [0.3, 0.8, 0.5])
+        #expect(scatter.map(\.y) == [0.4, 0.2, 0.5])
+        #expect(scatter.map(\.series) == strip.map(\.x.stringValue))
     }
 
     @Test func everyGradientClassIsALegendClass() {

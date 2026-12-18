@@ -19,7 +19,7 @@
 //  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
 //
 
-import Charts
+import PresentationZenCore
 import SwiftData
 import SwiftUI
 import UIKit
@@ -172,22 +172,14 @@ struct HerbivoryDonut: View {
     }
 
     var body: some View {
-        Chart(summary.slices) { slice in
-            SectorMark(angle: .value("Leaves", slice.leaves),
-                       innerRadius: .ratio(0.6),
-                       angularInset: 1)
-                .foregroundStyle(slice.category.color)
-        }
-        .chartLegend(.hidden)
-        .chartBackground { _ in
-            if showsValue {
-                Text(summary.damagedFraction ?? 0, format: .percent.precision(.fractionLength(0)))
-                    .font(.title3.bold().monospacedDigit())
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                    .padding(.horizontal, size * 0.2)
-            }
-        }
+        PiePlot(summary.dataTable,
+                title: showsValue ? (summary.damagedFraction ?? 0).formatted(.percent.precision(.fractionLength(0))) : "",
+                innerRadius: 0.6,
+                colors: summary.colorsByTitle,
+                style: .sparkline,
+                sliceOrder: .table,
+                angularInset: 1,
+                titleFont: .title3.bold().monospacedDigit())
         .padding(Constants.heroDonutPadding)
         .frame(width: size, height: size)
         .glassEffect(.regular, in: .circle)

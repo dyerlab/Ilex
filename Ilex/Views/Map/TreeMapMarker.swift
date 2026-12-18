@@ -18,7 +18,7 @@
 //  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
 //
 
-import Charts
+import PresentationZenCore
 import SwiftData
 import SwiftUI
 
@@ -37,11 +37,12 @@ struct HerbivoryMarker: View {
                     .fill(.gray)
                     .padding(Constants.mapPieRing)
             } else {
-                Chart(summary.slices) { slice in
-                    SectorMark(angle: .value("Leaves", slice.leaves))
-                        .foregroundStyle(slice.category.color)
-                }
-                .chartLegend(.hidden)
+                PiePlot(summary.dataTable,
+                        innerRadius: 0,
+                        colors: summary.colorsByTitle,
+                        style: .sparkline,
+                        sliceOrder: .table,
+                        angularInset: 0)
                 .padding(Constants.mapPieRing)
             }
         }

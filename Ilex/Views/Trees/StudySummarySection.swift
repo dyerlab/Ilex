@@ -20,7 +20,7 @@
 //  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
 //
 
-import Charts
+import PresentationZenCore
 import SwiftData
 import SwiftUI
 
@@ -123,15 +123,11 @@ private struct SexHerbivoryRow: View {
                 Text(group.summary.damagedFraction ?? 0, format: .percent.precision(.fractionLength(0)))
                     .font(.title3.bold().monospacedDigit())
             }
-            Chart(group.summary.slices) { slice in
-                BarMark(x: .value("Leaves", slice.leaves), stacking: .normalized)
-                    .foregroundStyle(slice.category.color)
-            }
-            .chartXAxis(.hidden)
-            .chartYAxis(.hidden)
-            .chartLegend(.hidden)
-            .clipShape(.rect(cornerRadius: Constants.thumbnailCornerRadius))
-            .frame(height: barHeight)
+            StackedBarPlot(group.summary.barTable(),
+                           seriesColors: group.summary.colorsByTitle,
+                           style: .sparkline,
+                           cornerRadius: Constants.thumbnailCornerRadius)
+                .frame(height: barHeight)
             Text(StudySummarySection.leavesOnTrees(group.summary.labelledLeaves, group.trees))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
