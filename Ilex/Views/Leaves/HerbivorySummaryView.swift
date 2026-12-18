@@ -14,7 +14,7 @@
 //  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
 //
 
-import PresentationZen
+import PresentationZenCore
 import SwiftData
 import SwiftUI
 
@@ -27,7 +27,7 @@ struct HerbivorySummarySection: View {
         let summary = HerbivorySummary(leaves: leaves)
         if summary.labelledLeaves > 0 {
             Section {
-                PiePlot(data: summary.slices.map { DataPoint(label: $0.category.title, count: $0.leaves) },
+                PiePlot(Self.table(for: summary),
                         innerRadius: 0.45,
                         showLegend: true,
                         showValues: true,
@@ -44,6 +44,14 @@ struct HerbivorySummarySection: View {
                 Text(Self.totalsLine(summary))
             }
         }
+    }
+
+    /// The slices as a PresentationZen table: leaf counts on `y`, category titles on `x` and `label`.
+    static func table(for summary: HerbivorySummary) -> DataTable {
+        let titles = summary.slices.map(\.category.title)
+        return DataTable(numbers: ["leaves": summary.slices.map { Double($0.leaves) }],
+                         strings: ["category": titles],
+                         roles: [.x: "category", .y: "leaves", .label: "category"])
     }
 
     /// "8 of 10 leaves labelled · 63% with herbivory · Leaf mine 5 · Opened mine 1".

@@ -1,13 +1,13 @@
 {
-  "originHash" : "f70a4d95d326003a74594fda4e0b619fd82869c326c161f68c8b9d1c9f5145e7",
+  "originHash" : "05caa31e6ea8199314c7729b41eed0042da7cf0c08279fa08488b7c43efe04c7",
   "pins" : [
     {
-      "identity" : "presentationzen",
+      "identity" : "dyerlabfoundation",
       "kind" : "remoteSourceControl",
-      "location" : "https://github.com/dyerlab/PresentationZen",
+      "location" : "https://github.com/dyerlab/DyerlabFoundation",
       "state" : {
-        "revision" : "780a288dd5d1ed153b5dbb360c325f98d08dc18a",
-        "version" : "1.0.11"
+        "revision" : "c049f7090beca9cf92dc4dc84c5d2296634bc422",
+        "version" : "0.3.2"
       }
     }
   ],

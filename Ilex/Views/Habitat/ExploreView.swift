@@ -21,7 +21,7 @@
 //
 
 import Charts
-import PresentationZen
+import PresentationZenCore
 import SwiftData
 import SwiftUI
 
