@@ -16,16 +16,24 @@
 
 import Foundation
 
-/// Screens pushed onto the root navigation stack above the map.
+/// The app's tabs, in tab-bar order.
+enum AppTab: String, Hashable, CaseIterable {
+    /// The tree list and the study summary.
+    case trees
+    /// The map of located trees.
+    case map
+    /// Settings, with export.
+    case settings
+    /// Search across trees; shown as the trailing search tab.
+    case search
+}
+
+/// Screens pushed onto a tab's navigation stack.
 enum AppRoute: Hashable {
-    /// The searchable list of all trees.
-    case treeList
     /// The editor for one tree; `capturesLocation` starts background GPS capture, as for a just-added tree.
     case tree(Tree, capturesLocation: Bool = false)
     /// The export screen.
     case export
-    /// The settings screen.
-    case settings
     /// Charts of herbivory, sex and land cover.
     case explore
 }

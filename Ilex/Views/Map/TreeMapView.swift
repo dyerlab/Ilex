@@ -22,7 +22,7 @@ import MapKit
 import SwiftData
 import SwiftUI
 
-/// Home screen: the user's position and a marker for every located tree.
+/// The Map tab: the user's position and a marker for every located tree.
 struct TreeMapView: View {
     @Query(sort: \Tree.treeNumber) private var trees: [Tree]
     @State private var camera: MapCameraPosition = .userLocation(fallback: .automatic)
@@ -32,8 +32,6 @@ struct TreeMapView: View {
     @AppStorage(SettingsKey.mapMarkers) private var markerStyle = MapMarkerStyle.sex
     let addTree: () -> Void
     let openTree: (Tree) -> Void
-    let showList: () -> Void
-    let showSettings: () -> Void
 
     // MARK: - Body
 
@@ -68,27 +66,19 @@ struct TreeMapView: View {
                     .padding()
             }
         }
-        .navigationTitle("Ilex")
+        .navigationTitle("Map")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("Tree List", systemImage: "list.bullet", action: showList)
-            }
             ToolbarItem(placement: .topBarTrailing) {
                 // Labelled with the style it switches to, so the icon says what a tap will do.
                 Button(appearance.toggled.title, systemImage: appearance.toggled.systemImage) {
                     appearance = appearance.toggled
                 }
             }
+            ToolbarSpacer(.fixed, placement: .topBarTrailing)
             ToolbarItem(placement: .topBarTrailing) {
-                Button("Settings", systemImage: "gearshape", action: showSettings)
-            }
-            ToolbarItem(placement: .bottomBar) {
-                Button(action: addTree) {
-                    Label("Add Tree", systemImage: "plus")
-                        .labelStyle(.titleAndIcon)
-                }
-                .buttonStyle(.glassProminent)
+                Button("Add Tree", systemImage: "plus", action: addTree)
+                    .buttonStyle(.glassProminent)
             }
         }
         .onChange(of: selectedTreeID) { _, newValue in
@@ -118,7 +108,7 @@ struct TreeMapView: View {
 
 #Preview {
     NavigationStack {
-        TreeMapView(addTree: {}, openTree: { _ in }, showList: {}, showSettings: {})
+        TreeMapView(addTree: {}, openTree: { _ in })
     }
     .modelContainer(ModelContainerFactory.makePreview())
 }

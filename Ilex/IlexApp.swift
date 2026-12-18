@@ -17,15 +17,14 @@
 import SwiftData
 import SwiftUI
 
-/// App entry point; owns the shared SwiftData container.
+/// App entry point: the shared SwiftData container and navigator, also used by App Intents.
 @main
 struct IlexApp: App {
-    private let modelContainer = ModelContainerFactory.makeShared()
-
     var body: some Scene {
         WindowGroup {
             ContentView()
+                .environment(AppNavigator.shared)
         }
-        .modelContainer(modelContainer)
+        .modelContainer(ModelContainerFactory.shared)
     }
 }

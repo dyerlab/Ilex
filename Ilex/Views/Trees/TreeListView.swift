@@ -19,21 +19,19 @@
 import SwiftData
 import SwiftUI
 
-/// All recorded trees, with search, add and delete.
+/// The Trees tab: the study summary (with Explore) and every recorded tree.
 struct TreeListView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \Tree.treeNumber) private var trees: [Tree]
-    @State private var searchText = ""
     @State private var treePendingDeletion: Tree?
-    let addTree: () -> Void
 
     // MARK: - Body
 
     var body: some View {
         List {
-            StudySummarySection(trees: filteredTrees)
+            StudySummarySection(trees: trees)
             Section {
-                ForEach(filteredTrees) { tree in
+                ForEach(trees) { tree in
                     NavigationLink(value: AppRoute.tree(tree)) {
                         TreeRow(tree: tree)
                     }
@@ -45,32 +43,19 @@ struct TreeListView: View {
                     }
                 }
             } header: {
-                if !filteredTrees.isEmpty {
+                if !trees.isEmpty {
                     Text("Trees")
                 }
             }
         }
-        .searchable(text: $searchText, prompt: "Label or notes")
         .overlay {
             if trees.isEmpty {
                 ContentUnavailableView("No Trees Yet",
                                        systemImage: "tree",
-                                       description: Text("Tap + to record your first tree."))
-            } else if filteredTrees.isEmpty {
-                ContentUnavailableView.search(text: searchText)
+                                       description: Text("Add trees with + on the Map tab."))
             }
         }
         .navigationTitle("Trees")
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                NavigationLink(value: AppRoute.explore) {
-                    Label("Explore Data", systemImage: "chart.xyaxis.line")
-                }
-            }
-            ToolbarItem(placement: .primaryAction) {
-                Button("Add Tree", systemImage: "plus", action: addTree)
-            }
-        }
         .confirmationDialog("Delete this tree?",
                             isPresented: isConfirmingDeletion,
                             titleVisibility: .visible,
@@ -85,13 +70,6 @@ struct TreeListView: View {
 
     // MARK: - Helpers
 
-    private var filteredTrees: [Tree] {
-        guard !searchText.isEmpty else { return trees }
-        return trees.filter { tree in
-            tree.label.localizedStandardContains(searchText)
-                || (tree.notes ?? "").localizedStandardContains(searchText)
-        }
-    }
 
     private var isConfirmingDeletion: Binding<Bool> {
         Binding(get: { treePendingDeletion != nil },
@@ -104,14 +82,14 @@ struct TreeListView: View {
 
 #Preview("Sample Trees") {
     NavigationStack {
-        TreeListView(addTree: {})
+        TreeListView()
     }
     .modelContainer(ModelContainerFactory.makePreview())
 }
 
 #Preview("Empty") {
     NavigationStack {
-        TreeListView(addTree: {})
+        TreeListView()
     }
     .modelContainer(ModelContainerFactory.makeInMemory())
 }

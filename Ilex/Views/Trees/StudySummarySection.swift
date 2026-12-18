@@ -30,11 +30,21 @@ struct StudySummarySection: View {
 
     var body: some View {
         let overall = HerbivorySummary(leaves: trees.flatMap(\.allLeaves))
+        if overall.labelledLeaves == 0, !trees.isEmpty {
+            Section {
+                NavigationLink(value: AppRoute.explore) {
+                    Label("Explore Data", systemImage: "chart.xyaxis.line")
+                }
+            }
+        }
         if overall.labelledLeaves > 0 {
             Section {
                 overview(overall)
                 ForEach(groupsBySex) { group in
                     SexHerbivoryRow(group: group)
+                }
+                NavigationLink(value: AppRoute.explore) {
+                    Label("Explore Data", systemImage: "chart.xyaxis.line")
                 }
             } header: {
                 Text("Herbivory")
@@ -142,7 +152,7 @@ private struct SexHerbivoryRow: View {
 #Preview {
     let container = ModelContainerFactory.makePreview()
     NavigationStack {
-        TreeListView(addTree: {})
+        TreeListView()
     }
     .modelContainer(container)
 }

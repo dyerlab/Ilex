@@ -27,10 +27,13 @@ enum ModelContainerFactory {
     /// Whether the on-disk store syncs with the user's private iCloud database.
     static let cloudSyncEnabled = false
 
+    /// The app's one on-disk container, shared by the app's scenes and its App Intents.
+    static let shared = makeShared()
+
     /// The app's on-disk store.
     ///
     /// - Returns: A container using the current schema and migration plan.
-    static func makeShared() -> ModelContainer {
+    private static func makeShared() -> ModelContainer {
         let schema = Schema(versionedSchema: SchemaV2.self)
         let database: ModelConfiguration.CloudKitDatabase = cloudSyncEnabled ? .private(cloudKitContainerID) : .none
         let configuration = ModelConfiguration("Ilex",
