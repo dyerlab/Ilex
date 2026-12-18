@@ -17,6 +17,7 @@
 import SwiftData
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 /// Collector, GPS, tree-numbering and export settings.
 struct SettingsView: View {
@@ -34,6 +35,10 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.lastExportDate) private var lastExportDate = 0.0
     @AppStorage(SettingsKey.landCoverEnabled) private var landCoverEnabled = true
     @AppStorage(SettingsKey.landCoverRadius) private var landCoverRadius = LandCoverService.defaultRadius
+    @Environment(\.modelContext) private var modelContext
+    @State private var isChoosingImport = false
+    @State private var isImporting = false
+    @State private var importMessage: String?
 
     // MARK: - Body
 
@@ -126,6 +131,13 @@ struct SettingsView: View {
                 NavigationLink(value: AppRoute.export) {
                     Label("Export Trees", systemImage: "square.and.arrow.up")
                 }
+                if isImporting {
+                    ProgressView("Importing…")
+                } else {
+                    Button("Import Trees…", systemImage: "square.and.arrow.down") {
+                        isChoosingImport = true
+                    }
+                }
                 LabeledContent("Last export") {
                     if lastExportDate > 0 {
                         Text(Date(timeIntervalSince1970: lastExportDate), format: .dateTime)
@@ -135,6 +147,11 @@ struct SettingsView: View {
                 }
             } header: {
                 Text("Data")
+            } footer: {
+                Text("""
+                    Import reads an Ilex export zip, from this phone or a colleague's. Trees already on \
+                    this phone are left as they are.
+                    """)
             }
             Section("About") {
                 LabeledContent("Trees on this phone", value: trees.count, format: .number)
@@ -142,6 +159,32 @@ struct SettingsView: View {
             }
         }
         .navigationTitle("Settings")
+        .fileImporter(isPresented: $isChoosingImport, allowedContentTypes: [.zip]) { result in
+            guard case .success(let url) = result else { return }
+            Task { await importExport(at: url) }
+        }
+        .alert("Import", isPresented: Binding(get: { importMessage != nil },
+                                              set: { if !$0 { importMessage = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(importMessage ?? "")
+        }
+    }
+
+    // MARK: - Import
+
+    private func importExport(at url: URL) async {
+        isImporting = true
+        defer { isImporting = false }
+        let accessing = url.startAccessingSecurityScopedResource()
+        defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+        do {
+            let data = try Data(contentsOf: url, options: .mappedIfSafe)
+            let contents = try await ExportContents.read(data)
+            importMessage = try ExportImporter.apply(contents, to: modelContext).message
+        } catch {
+            importMessage = error.localizedDescription
+        }
     }
 
     // MARK: - Helpers
