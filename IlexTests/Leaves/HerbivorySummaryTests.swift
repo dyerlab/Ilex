@@ -23,7 +23,7 @@ import Testing
 /// Tests that each labelled leaf lands in exactly one herbivory category.
 @MainActor
 struct HerbivorySummaryTests {
-    private let holly = ProtocolLibrary.current
+    private let holly = ProtocolLibrary.find(id: "holly", version: 1)!
 
     private func category(_ keys: [String]) -> String? {
         HerbivorySummary.category(of: keys, in: holly)?.key

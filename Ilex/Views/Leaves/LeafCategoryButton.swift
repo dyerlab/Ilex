@@ -24,12 +24,15 @@ import SwiftUI
 /// A large toggle button for one leaf label.
 struct LeafCategoryButton: View {
     @ScaledMetric(relativeTo: .caption) private var minimumHeight = Constants.categoryButtonHeight
+    @ScaledMetric(relativeTo: .title2) private var iconHeight = Constants.iconButtonHeight
     let title: String
     let systemImage: String
     let isOn: Bool
     let tint: Color
     /// Text in place of the checkmark when on, such as a count.
     var badge: String?
+    /// False shows the icon alone, with the title read by VoiceOver.
+    var showsTitle = true
     let action: () -> Void
 
     var body: some View {
@@ -45,13 +48,15 @@ struct LeafCategoryButton: View {
             VStack(spacing: Constants.categoryIconSpacing) {
                 Image(systemName: systemImage)
                     .font(.title2)
-                Text(title)
-                    .font(.caption.weight(isOn ? .semibold : .regular))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                if showsTitle {
+                    Text(title)
+                        .font(.caption.weight(isOn ? .semibold : .regular))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
             }
             .foregroundStyle(isOn ? Color.white : Color.primary)
-            .frame(maxWidth: .infinity, minHeight: minimumHeight)
+            .frame(maxWidth: .infinity, minHeight: showsTitle ? minimumHeight : iconHeight)
             .overlay(alignment: .topTrailing) {
                 if isOn, let badge {
                     Text(badge)
@@ -71,6 +76,8 @@ struct LeafCategoryButton: View {
             }
         }
         .tint(tint)
+        .buttonBorderShape(showsTitle ? .automatic : .roundedRectangle(radius: Constants.iconButtonCornerRadius))
+        .accessibilityLabel(Text(title))
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }

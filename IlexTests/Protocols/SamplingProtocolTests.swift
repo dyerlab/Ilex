@@ -23,11 +23,26 @@ struct SamplingProtocolTests {
     @Test func bothHollyVersionsAreBundled() {
         #expect(ProtocolLibrary.find(id: "holly", version: 0) != nil)
         #expect(ProtocolLibrary.find(id: "holly", version: 1) != nil)
+        #expect(ProtocolLibrary.find(id: "holly", version: 2) != nil)
         #expect(ProtocolLibrary.current.version == ProtocolLibrary.currentVersion)
     }
 
-    @Test func hollyV1HasTheAgreedUnitsAndLabels() {
+    @Test func hollyV2IsTheFiveFieldCategoriesInOneRow() throws {
         let holly = ProtocolLibrary.current
+        #expect(holly.version == 2)
+        #expect(holly.labels.map(\.key) == ["none", "mine", "mine_opened", "chewing", "unsure"])
+        #expect(holly.labels.map(\.title) == ["No herbivory", "Miner", "Miner out", "Chewing", "Unknown"])
+        #expect(holly.labels.count <= LeafLabelPanel.compactLabelLimit)
+        // The same keys as v1, so summaries and exports read both alike.
+        let v1 = try #require(ProtocolLibrary.find(id: "holly", version: 1))
+        for label in holly.labels {
+            #expect(v1.label(label.key)?.group == label.group)
+        }
+        #expect(holly.card == v1.card)
+    }
+
+    @Test func hollyV1HasTheAgreedUnitsAndLabels() throws {
+        let holly = try #require(ProtocolLibrary.find(id: "holly", version: 1))
         #expect(holly.units.map(\.key) == ["N", "E", "S", "W"])
         #expect(holly.labels.map(\.key)
                 == ["none", "mine", "mine_opened", "chewing", "scraping", "fungal", "puncture", "tear", "unsure"])
@@ -52,7 +67,7 @@ struct SamplingProtocolTests {
     }
 
     @Test func conflictsAreSymmetric() throws {
-        let holly = ProtocolLibrary.current
+        let holly = try #require(ProtocolLibrary.find(id: "holly", version: 1))
         for first in holly.labels {
             for second in holly.labels {
                 #expect(holly.conflicts(first, second) == holly.conflicts(second, first))

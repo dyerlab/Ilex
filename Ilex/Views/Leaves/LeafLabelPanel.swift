@@ -29,14 +29,97 @@ struct LeafLabelPanel: View {
     let leaf: Leaf
     let collectorID: String?
 
+    /// Protocols with at most this many labels get one row of icons instead of titled groups.
+    nonisolated static let compactLabelLimit = 6
+
     var body: some View {
         let samplingProtocol = leaf.samplingProtocol
-        VStack(alignment: .leading, spacing: Constants.labelGroupSpacing) {
-            ForEach(samplingProtocol.labelGroups) { group in
-                groupView(group, labels: samplingProtocol.labels(in: group.key))
+        Group {
+            if samplingProtocol.labels.count <= Self.compactLabelLimit {
+                compactRow(samplingProtocol)
+            } else {
+                VStack(alignment: .leading, spacing: Constants.labelGroupSpacing) {
+                    ForEach(samplingProtocol.labelGroups) { group in
+                        groupView(group, labels: samplingProtocol.labels(in: group.key))
+                    }
+                }
             }
         }
         .sensoryFeedback(.selection, trigger: leaf.labelCode)
+    }
+
+    // MARK: - Compact row
+
+    /// Every label as an icon in one row; a count label adds one per tap and removes one from its menu.
+    private func compactRow(_ samplingProtocol: SamplingProtocol) -> some View {
+        let tints = Dictionary(samplingProtocol.labelGroups.map { ($0.key, $0.role.tint) },
+                               uniquingKeysWith: { first, _ in first })
+        return VStack(spacing: Constants.categoryButtonSpacing) {
+            HStack(spacing: Constants.categoryButtonSpacing) {
+                ForEach(samplingProtocol.labels) { label in
+                    let tint = tints[label.group] ?? .accentColor
+                    switch label.kind {
+                    case .count: compactCountButton(label, tint: tint)
+                    case .presence: compactPresenceButton(label, tint: tint)
+                    }
+                }
+            }
+            Text(selectionSummary(samplingProtocol))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity)
+                .accessibilityHidden(true)
+        }
+    }
+
+    private func compactPresenceButton(_ label: LabelSpec, tint: Color) -> some View {
+        LeafCategoryButton(title: label.title, systemImage: label.systemImage, isOn: leaf.has(label), tint: tint,
+                           showsTitle: false) {
+            leaf.toggle(label, by: collectorID, in: modelContext)
+        }
+        .accessibilityHint(Text(verbatim: label.detail ?? ""))
+    }
+
+    private func compactCountButton(_ label: LabelSpec, tint: Color) -> some View {
+        let count = leaf.count(label)
+        return LeafCategoryButton(title: label.title, systemImage: label.systemImage, isOn: count > 0, tint: tint,
+                                  badge: "\(count)", showsTitle: false) {
+            leaf.setCount(label, to: count + 1, by: collectorID, in: modelContext)
+        }
+        .contextMenu {
+            Button("Remove One", systemImage: "minus") {
+                leaf.setCount(label, to: count - 1, by: collectorID, in: modelContext)
+            }
+            .disabled(count == 0)
+            Button("Clear \(label.title)", systemImage: "xmark", role: .destructive) {
+                leaf.setCount(label, to: 0, by: collectorID, in: modelContext)
+            }
+            .disabled(count == 0)
+        }
+        .accessibilityValue(Text("\(count)"))
+        .accessibilityHint(Text("Adds one"))
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: leaf.setCount(label, to: count + 1, by: collectorID, in: modelContext)
+            case .decrement: leaf.setCount(label, to: count - 1, by: collectorID, in: modelContext)
+            @unknown default: break
+            }
+        }
+    }
+
+    /// What is set, e.g. "Miner 2 · Chewing", or how to use the row when nothing is.
+    private func selectionSummary(_ samplingProtocol: SamplingProtocol) -> String {
+        let parts = samplingProtocol.labels.compactMap { label -> String? in
+            switch label.kind {
+            case .count:
+                let count = leaf.count(label)
+                return count > 0 ? "\(label.title) \(count)" : nil
+            case .presence:
+                return leaf.has(label) ? label.title : nil
+            }
+        }
+        return parts.isEmpty ? String(localized: "Tap to label. Tap a mine again to count it; hold to remove one.")
+            : parts.joined(separator: " · ")
     }
 
     // MARK: - Groups

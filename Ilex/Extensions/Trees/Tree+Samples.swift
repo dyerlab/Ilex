@@ -63,7 +63,8 @@ extension Tree {
     /// - Parameter context: Context to insert into.
     static func insertSamples(into context: ModelContext) {
         for (index, value) in sampleValues.enumerated() {
-            let tree = Tree(treeNumber: index + 1, collector: sampleCollector, collectorID: sampleCollectorID)
+            let tree = Tree(treeNumber: index + 1, collector: sampleCollector, collectorID: sampleCollectorID,
+                            protocolVersion: 1)
             tree.latitude = value.latitude
             tree.longitude = value.longitude
             tree.horizontalAccuracy = sampleAccuracy
@@ -93,7 +94,7 @@ extension Tree {
     /// Applies one `key` or `key=count` sample label.
     private static func applySampleLabel(_ entry: String, to leaf: Leaf, in context: ModelContext) {
         let parts = entry.split(separator: "=")
-        guard let key = parts.first, let spec = ProtocolLibrary.current.label(String(key)) else { return }
+        guard let key = parts.first, let spec = leaf.samplingProtocol.label(String(key)) else { return }
         if spec.kind == .count {
             let count = parts.dropFirst().first.flatMap { Int($0) } ?? 1
             leaf.setCount(spec, to: count, by: sampleCollectorID, in: context)

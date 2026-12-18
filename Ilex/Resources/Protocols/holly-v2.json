@@ -1,0 +1,116 @@
+{
+  "id": "holly",
+  "version": 2,
+  "title": "American holly herbivory (field short form)",
+  "species": "Ilex opaca",
+  "unitName": "Branch",
+  "unitNamePlural": "Branches",
+  "units": [
+    {
+      "key": "N",
+      "title": "North"
+    },
+    {
+      "key": "E",
+      "title": "East"
+    },
+    {
+      "key": "S",
+      "title": "South"
+    },
+    {
+      "key": "W",
+      "title": "West"
+    }
+  ],
+  "labelGroups": [
+    {
+      "key": "none",
+      "title": "No Herbivory",
+      "role": "clear"
+    },
+    {
+      "key": "herbivory",
+      "title": "Herbivory",
+      "role": "damage"
+    },
+    {
+      "key": "unsure",
+      "title": "Can't Tell",
+      "role": "unsure"
+    }
+  ],
+  "labels": [
+    {
+      "key": "none",
+      "title": "No herbivory",
+      "kind": "presence",
+      "group": "none",
+      "excludesGroups": [
+        "herbivory"
+      ],
+      "systemImage": "leaf",
+      "detail": "No herbivore damage."
+    },
+    {
+      "key": "mine",
+      "title": "Miner",
+      "kind": "count",
+      "group": "herbivory",
+      "systemImage": "scribble.variable",
+      "detail": "Intact Phytomyza ilicicola blotch mines; each is about one larva."
+    },
+    {
+      "key": "mine_opened",
+      "title": "Miner out",
+      "kind": "count",
+      "group": "herbivory",
+      "systemImage": "scissors",
+      "detail": "Mines that are empty or torn open; the larva has left or been taken."
+    },
+    {
+      "key": "chewing",
+      "title": "Chewing",
+      "kind": "presence",
+      "group": "herbivory",
+      "systemImage": "circle.dashed",
+      "detail": "Missing tissue at the edge or holes through the leaf."
+    },
+    {
+      "key": "unsure",
+      "title": "Unknown",
+      "kind": "presence",
+      "group": "unsure",
+      "exclusive": true,
+      "systemImage": "questionmark.circle",
+      "detail": "Kept, but left out of training until someone resolves it."
+    }
+  ],
+  "card": {
+    "title": "Holly herbivory card · letter",
+    "markerSizeMM": 25.4,
+    "leafAreaMM": [-11, 20.5, 176.5, 207.5],
+    "markers": [
+      {
+        "corner": "topLeft",
+        "centerMM": [0, 0],
+        "bits": ["#.#.", "#.##", ".##.", "...#"]
+      },
+      {
+        "corner": "topRight",
+        "centerMM": [165.1, 0],
+        "bits": ["#...", ".##.", "..##", "..#."]
+      },
+      {
+        "corner": "bottomLeft",
+        "centerMM": [0, 228.6],
+        "bits": ["..##", "#.##", "....", "##.#"]
+      },
+      {
+        "corner": "bottomRight",
+        "centerMM": [165.1, 228.6],
+        "bits": [".##.", "...#", "##.#", "...#"]
+      }
+    ]
+  }
+}

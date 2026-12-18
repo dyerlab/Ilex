@@ -24,12 +24,13 @@ import Testing
 struct LeafLabelTests {
     private let container = ModelContainerFactory.makeInMemory()
     private let collectorID = "TEST-COLLECTOR"
-    private let holly = ProtocolLibrary.current
+    /// The full v1 label set, with look-alikes, which v1 trees keep.
+    private let holly = ProtocolLibrary.find(id: "holly", version: 1)!
 
     private var context: ModelContext { container.mainContext }
 
     private func makeLeaf() -> (Tree, Leaf) {
-        let tree = Tree(treeNumber: 1, createdAt: Date(timeIntervalSince1970: 0))
+        let tree = Tree(treeNumber: 1, protocolVersion: 1, createdAt: Date(timeIntervalSince1970: 0))
         context.insert(tree)
         let leaf = tree.branch(for: "N", in: context).addLeaf(in: context)
         return (tree, leaf)

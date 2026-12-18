@@ -25,7 +25,7 @@ nonisolated enum ProtocolLibrary {
     /// Protocol family new trees use.
     static let currentID = "holly"
     /// Protocol version new trees use.
-    static let currentVersion = 1
+    static let currentVersion = 2
     /// Version describing the first field test's clean/miner/caterpillar/holes/other leaves.
     static let legacyHollyVersion = 0
 

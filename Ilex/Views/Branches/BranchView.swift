@@ -27,6 +27,9 @@ struct BranchView: View {
     let unit: SamplingUnitSpec
     @State private var scoringBranch: Branch?
     @State private var leafBeingEdited: Leaf?
+    @State private var isConfirmingDeleteCutOuts = false
+    @State private var extractionMessage: String?
+    @State private var isExtracting = false
 
     var body: some View {
         Form {
@@ -45,6 +48,26 @@ struct BranchView: View {
             }
         }
         .navigationTitle("\(unit.title) \(tree.samplingProtocol.unitName)")
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                cutOutMenu
+            }
+        }
+        .confirmationDialog("Delete all cut-out leaves?", isPresented: $isConfirmingDeleteCutOuts,
+                            titleVisibility: .visible) {
+            Button("Delete Cut-Outs", role: .destructive, action: deleteCutOuts)
+        } message: {
+            Text("""
+                Removes every leaf cut from a card photo on this branch, with its labels. Card photos stay, \
+                so Re-Extract Leaves can cut them again.
+                """)
+        }
+        .alert("Leaves", isPresented: Binding(get: { extractionMessage != nil },
+                                              set: { if !$0 { extractionMessage = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(extractionMessage ?? "")
+        }
         .sheet(item: $scoringBranch) { branch in
             LeafScoringView(branch: branch)
         }
@@ -82,6 +105,44 @@ struct BranchView: View {
                 Text("\(branch.labelledLeafCount) labelled")
             }
         }
+    }
+
+    // MARK: - Cut-outs
+
+    private var cutOutMenu: some View {
+        Menu("Leaf Cut-Outs", systemImage: "ellipsis") {
+            Button("Re-Extract Leaves", systemImage: "scissors") {
+                Task { await reextractLeaves() }
+            }
+            .disabled(isExtracting || (branch?.reprocessablePhotos.isEmpty ?? true))
+            Button("Delete Cut-Outs…", systemImage: "trash", role: .destructive) {
+                isConfirmingDeleteCutOuts = true
+            }
+            .disabled(branch?.cutOutLeaves.isEmpty ?? true)
+        }
+    }
+
+    /// Cuts every stored card photo again and adds back the leaves the branch is missing.
+    private func reextractLeaves() async {
+        guard let branch, let card = tree.samplingProtocol.card else { return }
+        isExtracting = true
+        defer { isExtracting = false }
+        var added = 0
+        for photo in branch.reprocessablePhotos {
+            guard let data = photo.imageData,
+                  let result = await CardProcessor.process(data, card: card) else { continue }
+            added += branch.addMissingLeaves(result, from: photo, in: modelContext)
+        }
+        try? modelContext.save()
+        extractionMessage = added == 0
+            ? String(localized: "No missing leaves; every leaf on the card photos is already here.")
+            : String(String(AttributedString(localized: "Added ^[\(added) leaf](inflect: true).").characters))
+    }
+
+    private func deleteCutOuts() {
+        guard let branch else { return }
+        branch.deleteCutOuts(in: modelContext)
+        try? modelContext.save()
     }
 
     // MARK: - Actions

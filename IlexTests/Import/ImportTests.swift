@@ -187,7 +187,10 @@ struct ImportTests {
 
         let snapshot = ExportBuilder.snapshot(of: trees, collector: "RD", date: .now, exportID: UUID(),
                                               appVersion: "test")
-        let zipURL = try await ExportPackager.writeZip(snapshot)
+        // Its own folder: other tests export at the same time, and each export empties its folder.
+        let folder = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let zipURL = try await ExportPackager.writeZip(snapshot, in: folder)
         let contents = try await ExportContents.read(try Data(contentsOf: zipURL))
         #expect(contents.format == .current)
 

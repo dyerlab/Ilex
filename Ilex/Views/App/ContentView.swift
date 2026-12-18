@@ -21,6 +21,7 @@ import SwiftUI
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(AppNavigator.self) private var navigator
+    @AppStorage(SettingsKey.hasFinishedWelcome) private var hasFinishedWelcome = false
 
     // MARK: - Body
 
@@ -54,6 +55,11 @@ struct ContentView: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        .task { ProtocolUpgrade.moveHollyV1TreesToV2(in: modelContext) }
+        .fullScreenCover(isPresented: Binding(get: { !hasFinishedWelcome },
+                                              set: { if !$0 { hasFinishedWelcome = true } })) {
+            WelcomeView()
+        }
     }
 
     // MARK: - Actions

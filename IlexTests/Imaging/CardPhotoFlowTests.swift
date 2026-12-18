@@ -105,4 +105,40 @@ struct CardPhotoFlowTests {
         }
         #expect(snapshot.branchesCSV.contains(cards[0].fileName))
     }
+
+    @Test func reextractingAddsBackOnlyTheDeletedLeaves() async throws {
+        let (_, branch) = try await processedBranch()
+        let photo = try #require(branch.sortedPhotos.first)
+        let card = try #require(ProtocolLibrary.current.card)
+        let none = try #require(ProtocolLibrary.current.label("none"))
+        let total = branch.sortedLeaves.count
+        let kept = branch.sortedLeaves[0]
+        kept.toggle(none, by: nil, in: context)
+        branch.removeLeaf(branch.sortedLeaves[1], in: context)
+        #expect(branch.sortedLeaves.count == total - 1)
+
+        let data = try #require(photo.imageData)
+        let again = try #require(await CardProcessor.process(data, card: card))
+        #expect(branch.addMissingLeaves(again, from: photo, in: context) == 1)
+        #expect(branch.sortedLeaves.count == total)
+        #expect(kept.isLabelled && branch.sortedLeaves.contains { $0.id == kept.id })
+        // Nothing is missing now, so a second pass adds nothing.
+        #expect(branch.addMissingLeaves(again, from: photo, in: context) == 0)
+    }
+
+    @Test func deletingCutOutsKeepsHandAddedLeavesAndThePhoto() async throws {
+        let (_, branch) = try await processedBranch()
+        let handAdded = branch.addLeaf(in: context)
+        let cutOuts = branch.cutOutLeaves.count
+        #expect(branch.deleteCutOuts(in: context) == cutOuts)
+        #expect(branch.sortedLeaves.map(\.id) == [handAdded.id])
+        #expect(branch.reprocessablePhotos.count == 1)
+    }
+
+    @Test func outlineCentresAreTheMeanOfTheirPoints() throws {
+        let centre = try #require(Branch.centroid(ofOutline: "[[0,0],[10,0],[10,20],[0,20]]"))
+        #expect(centre == CGPoint(x: 5, y: 10))
+        #expect(Branch.centroid(ofOutline: "[]") == nil)
+        #expect(Branch.centroid(ofOutline: "not json") == nil)
+    }
 }

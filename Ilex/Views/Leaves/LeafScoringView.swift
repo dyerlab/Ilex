@@ -32,6 +32,9 @@ struct LeafScoringView: View {
     private let editedLeaf: Leaf?
     @State private var leaf: Leaf?
     @State private var collectorID = CollectorIdentity.current()
+    @State private var zoomedImage: ZoomedImage?
+    @State private var scrollPosition = ScrollPosition(edge: .top)
+    @State private var isConfirmingDiscard = false
     @FocusState private var isEditingNotes: Bool
 
     // MARK: - Initialization
@@ -62,14 +65,33 @@ struct LeafScoringView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
                 }
+                if leaf?.imageData != nil {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Discard Cut-Out", systemImage: "trash", role: .destructive) {
+                            isConfirmingDiscard = true
+                        }
+                        .confirmationDialog("Discard this cut-out?", isPresented: $isConfirmingDiscard,
+                                            titleVisibility: .visible) {
+                            Button("Discard Cut-Out", role: .destructive, action: discardCurrentLeaf)
+                        } message: {
+                            Text("For leaves that didn't cut out properly. The card photo is kept.")
+                        }
+                    }
+                }
             }
         }
         .onAppear {
             if leaf == nil {
-                leaf = branch.nextUnlabelledLeaf(after: 0) ?? branch.addLeaf(in: modelContext)
+                // A branch of cut-outs that are all labelled opens its first leaf, not a blank one.
+                leaf = branch.nextUnlabelledLeaf(after: 0)
+                    ?? branch.cutOutLeaves.first
+                    ?? branch.addLeaf(in: modelContext)
             }
         }
         .onDisappear(perform: discardBlankLeaf)
+        .fullScreenCover(item: $zoomedImage) { zoomed in
+            ImageViewer(image: zoomed.image, title: zoomed.title)
+        }
     }
 
     // Scrolls when space is short (landscape, a resized window, large text) while Next Leaf stays pinned.
@@ -80,12 +102,25 @@ struct LeafScoringView: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                 if let data = leaf.imageData, let image = UIImage(data: data) {
-                    Image(uiImage: image)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(maxHeight: Constants.photoMaximumHeight)
-                        .clipShape(.rect(cornerRadius: Constants.photoCornerRadius))
-                        .accessibilityLabel(Text("Leaf \(leaf.position)"))
+                    Button {
+                        zoomedImage = ZoomedImage(image: image, title: String(localized: "Leaf \(leaf.position)"))
+                    } label: {
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFit()
+                            .clipShape(.rect(cornerRadius: Constants.photoCornerRadius))
+                            .overlay(alignment: .bottomTrailing) {
+                                Image(systemName: "arrow.up.left.and.arrow.down.right")
+                                    .font(.footnote.bold())
+                                    .padding(Constants.categoryBadgePadding)
+                                    .glassEffect(.regular, in: .circle)
+                                    .padding(Constants.categoryBadgePadding)
+                            }
+                            .frame(maxHeight: Constants.photoMaximumHeight)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("Leaf \(leaf.position)"))
+                    .accessibilityHint(Text("Opens the leaf full screen to zoom"))
                 }
                 LeafLabelPanel(leaf: leaf, collectorID: collectorID)
                 TextField("Notes about this leaf",
@@ -97,11 +132,18 @@ struct LeafScoringView: View {
             }
             .padding()
         }
+        .scrollPosition($scrollPosition)
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom) {
             Button(action: nextLeaf) {
-                Label("Next Leaf", systemImage: "arrow.right")
-                    .frame(maxWidth: .infinity)
+                Group {
+                    if isLastCutOut {
+                        Label("Finish", systemImage: "checkmark")
+                    } else {
+                        Label("Next Leaf", systemImage: "arrow.right")
+                    }
+                }
+                .frame(maxWidth: .infinity)
             }
             .buttonStyle(.glassProminent)
             .controlSize(.large)
@@ -118,12 +160,40 @@ struct LeafScoringView: View {
 
     // MARK: - Actions
 
+    /// True when this branch's leaves come from card photos and no other leaf is left to label,
+    /// so the next step is to finish rather than add a blank leaf.
+    private var isLastCutOut: Bool {
+        guard !branch.cutOutLeaves.isEmpty, let leaf else { return false }
+        return !branch.sortedLeaves.contains { $0.persistentModelID != leaf.persistentModelID && !$0.isLabelled }
+    }
+
     private func nextLeaf() {
         isEditingNotes = false
+        if isLastCutOut {
+            dismiss()
+            return
+        }
         let position = leaf?.position ?? 0
         leaf = branch.nextUnlabelledLeaf(after: position)
             ?? branch.nextUnlabelledLeaf(after: 0)
             ?? branch.addLeaf(in: modelContext)
+        scrollPosition.scrollTo(edge: .top)
+    }
+
+    /// Deletes the current cut-out and moves to the next unlabelled leaf, or closes if none is left.
+    private func discardCurrentLeaf() {
+        guard let current = leaf else { return }
+        let position = current.position
+        isEditingNotes = false
+        branch.removeLeaf(current, in: modelContext)
+        let next = editedLeaf == nil
+            ? branch.nextUnlabelledLeaf(after: position - 1) ?? branch.nextUnlabelledLeaf(after: 0)
+            : nil
+        leaf = next
+        scrollPosition.scrollTo(edge: .top)
+        if next == nil {
+            dismiss()
+        }
     }
 
     /// Removes the current leaf if this screen created it and nothing was recorded on it,
@@ -138,6 +208,13 @@ struct LeafScoringView: View {
         }
         branch.tree?.removeBranchIfEmpty(branch, in: modelContext)
     }
+}
+
+/// An image shown full screen from the label sheet.
+private struct ZoomedImage: Identifiable {
+    let id = UUID()
+    let image: UIImage
+    let title: String
 }
 
 // MARK: - Previews

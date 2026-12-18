@@ -41,4 +41,6 @@ nonisolated enum SettingsKey {
     static let mapAppearance = "mapAppearance"
     /// Time of the last completed export, as seconds since 1970; `0` means never.
     static let lastExportDate = "lastExportDate"
+    /// Whether the welcome screen has been finished on this phone.
+    static let hasFinishedWelcome = "hasFinishedWelcome"
 }

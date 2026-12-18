@@ -27,13 +27,15 @@ nonisolated enum ExportPackager {
 
     /// Writes the folder and its zip.
     ///
-    /// - Parameter snapshot: Contents to write.
-    /// - Returns: The zip's location in the temporary directory.
+    /// - Parameters:
+    ///   - snapshot: Contents to write.
+    ///   - workingFolder: Folder to build in, emptied first; the shared one in the temporary directory by default.
+    /// - Returns: The zip's location in the working folder.
     /// - Throws: A file-system error if writing fails, or `ExportError.zipFailed` if zipping fails.
     @concurrent
-    static func writeZip(_ snapshot: ExportSnapshot) async throws -> URL {
+    static func writeZip(_ snapshot: ExportSnapshot, in workingFolder: URL? = nil) async throws -> URL {
         let fileManager = FileManager.default
-        let workingFolder = fileManager.temporaryDirectory
+        let workingFolder = workingFolder ?? fileManager.temporaryDirectory
             .appending(path: workingFolderName, directoryHint: .isDirectory)
         try? fileManager.removeItem(at: workingFolder)
 

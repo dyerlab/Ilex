@@ -44,6 +44,10 @@ struct Constants {
     static let categoryIconSpacing: CGFloat = 4
     /// Minimum height of a category button; large enough to hit with a gloved thumb.
     static let categoryButtonHeight: CGFloat = 64
+    /// Height of an icon-only label button in the one-row panel; still above the 44 pt touch minimum.
+    static let iconButtonHeight: CGFloat = 40
+    /// Corner radius of the icon-only label buttons.
+    static let iconButtonCornerRadius: CGFloat = 12
     /// Size of the checkmark on a selected category button.
     static let categoryCheckmarkInset: CGFloat = 4
     /// Width of the typed number in a count row.
@@ -92,4 +96,8 @@ struct Constants {
     static let mapLegendSwatch: CGFloat = 10
     /// Smallest and largest number of lines shown by a notes field.
     static let notesLineRange = 3...8
+    /// Size of the symbol at the top of the welcome screen.
+    static let welcomeSymbolSize: CGFloat = 72
+    /// Space between the welcome screen's groups.
+    static let welcomeSpacing: CGFloat = 28
 }
