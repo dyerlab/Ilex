@@ -1,0 +1,26 @@
+name: Publish documentation
+
+# Renders docs/*.md with the shared dyerlab/manuscript-theme (pandoc template
+# and CSS, pinned at v1) and deploys the site to GitHub Pages. Each page gets
+# its title from the <name>.meta.yml beside it; docs/media holds the
+# screenshots. Pages must be set to deploy from GitHub Actions.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - ".github/workflows/publish.yml"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  site:
+    uses: dyerlab/manuscript-theme/.github/workflows/render.yml@v1
+    with:
+      markdown_files: "docs/index.md docs/sampling.md docs/exploring.md docs/exporting.md"
+      media_dir: docs/media
