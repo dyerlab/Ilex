@@ -23,7 +23,7 @@ import SwiftData
 /// Builds the SwiftData containers used by the app, previews and tests.
 enum ModelContainerFactory {
     /// CloudKit container identifier, matching the bundle ID. Permanent once created in the developer portal.
-    static let cloudKitContainerID = "iCloud.com.rodneydyer.Ilex"
+    static let cloudKitContainerID = "iCloud.com.dyerlab.ilex"
     /// Whether the on-disk store syncs with the user's private iCloud database.
     static let cloudSyncEnabled = false
 
