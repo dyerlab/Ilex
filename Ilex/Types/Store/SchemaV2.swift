@@ -17,7 +17,12 @@
 //
 //  Same rules as V1 so a sync service stays possible: no unique constraints, every
 //  stored property optional or defaulted, every relationship optional with an
-//  inverse. Nothing is deployed to CloudKit yet, so V2 may still be edited in place.
+//  inverse.
+//
+//  V2 may be edited in place only until a build carrying it is installed on any
+//  device (TestFlight included): a store written by one shape of V2 can't be opened
+//  by another ("unknown model version") and the app stops at launch. From the first
+//  TestFlight build on, changes go in a SchemaV3 with a migration stage.
 //
 //  Created by Rodney Dyer on 2026.12.18.
 //  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
@@ -189,16 +194,27 @@ enum SchemaV2: VersionedSchema {
         }
     }
 
-    /// A photo of a branch's leaves on the card, straightened to a top-down view.
+    /// A photo of a branch's leaves on the card, as the camera took it.
+    ///
+    /// Once its leaves are cut out the photo itself may be purged (``imageData`` set to `nil`);
+    /// the record stays so leaves still point at the photo they came from.
     @Model
     final class BranchPhoto {
         /// Identifier, also used in exported file names and on leaves cut from it.
         var id: UUID = UUID()
-        /// JPEG bytes of the straightened card, kept outside the database file.
+        /// JPEG bytes of the original photo, kept outside the database file; `nil` once purged.
         @Attribute(.externalStorage)
         var imageData: Data?
-        /// Pixels per millimetre of the straightened image; `0` when it isn't straightened.
+        /// Pixels per millimetre of the straightened card the leaves were cut from; `0` if not processed.
         var pixelsPerMM: Double = 0
+        /// How many of the card's corner markers were found.
+        var markersFound: Int = 0
+        /// How many leaves were cut out of the photo.
+        var leavesFound: Int = 0
+        /// When the photo was processed; `nil` if it hasn't been.
+        var processedAt: Date?
+        /// Short outcome of processing, e.g. why it failed.
+        var processingNote: String?
         /// When the photo was taken.
         var createdAt: Date = Date()
         /// The branch this photo belongs to.
@@ -208,11 +224,11 @@ enum SchemaV2: VersionedSchema {
         ///
         /// - Parameters:
         ///   - id: Identifier; a new UUID by default.
-        ///   - imageData: JPEG bytes.
-        ///   - pixelsPerMM: Scale of a straightened image, or `0`.
+        ///   - imageData: JPEG bytes, or `nil` to keep only the record.
+        ///   - pixelsPerMM: Scale of the straightened card, or `0`.
         ///   - createdAt: When the photo was taken.
         init(id: UUID = UUID(),
-             imageData: Data,
+             imageData: Data?,
              pixelsPerMM: Double = 0,
              createdAt: Date = .now) {
             self.id = id

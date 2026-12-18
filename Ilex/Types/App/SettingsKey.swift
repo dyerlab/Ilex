@@ -25,6 +25,8 @@ nonisolated enum SettingsKey {
     static let collector = "collector"
     /// Collector's ID, a UUID string created on first launch and stamped on new trees and labels.
     static let collectorID = "collectorID"
+    /// Whether a card photo is kept after its leaves are cut out (`false` keeps only the leaves).
+    static let keepCardPhotos = "keepCardPhotos"
     /// Number of usable GPS readings a capture collects before saving.
     static let targetReadings = "targetReadings"
     /// Number the next new tree gets; `0` means not set yet, so numbering continues from the highest tree.

@@ -22,12 +22,20 @@ struct LeafRow: View {
     let leaf: Leaf
 
     var body: some View {
-        LabeledContent {
-            Text(leaf.summary)
-        } label: {
-            Text("Leaf \(leaf.position)")
-            if let notes = leaf.notes {
-                Text(notes)
+        HStack {
+            if leaf.imageData != nil {
+                ThumbnailImage(data: leaf.imageData)
+            }
+            LabeledContent {
+                Text(leaf.summary)
+            } label: {
+                Text("Leaf \(leaf.position)")
+                if let area = leaf.areaMM2 {
+                    Text("\(area / 100, format: .number.precision(.fractionLength(1))) cm²")
+                }
+                if let notes = leaf.notes {
+                    Text(notes)
+                }
             }
         }
     }

@@ -28,6 +28,7 @@ struct SettingsView: View {
     @Query private var trees: [Tree]
     @AppStorage(SettingsKey.collector) private var collector = ""
     @State private var collectorID = CollectorIdentity.current()
+    @AppStorage(SettingsKey.keepCardPhotos) private var keepCardPhotos = true
     @AppStorage(SettingsKey.targetReadings) private var targetReadings = LocationCapture.defaultTargetReadings
     @AppStorage(SettingsKey.nextTreeNumber) private var storedNextTreeNumber = 0
     @AppStorage(SettingsKey.lastExportDate) private var lastExportDate = 0.0
@@ -86,6 +87,17 @@ struct SettingsView: View {
                 } else {
                     Text("Numbers count up on this phone only.")
                 }
+            }
+            Section {
+                Toggle("Keep card photos", isOn: $keepCardPhotos)
+            } header: {
+                Text("Leaf Photos")
+            } footer: {
+                Text("""
+                    Each leaf keeps its own cut-out either way. Keeping the whole card photo lets leaves be \
+                    cut out again later with better methods, at a few megabytes per photo. Photos that \
+                    couldn't be processed are always kept.
+                    """)
             }
             Section("Export") {
                 LabeledContent("Last export") {

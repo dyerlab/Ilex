@@ -33,6 +33,14 @@ extension Branch {
         (leaves ?? []).sorted { $0.position < $1.position }
     }
 
+    /// The first leaf after a position that has no label yet.
+    ///
+    /// - Parameter position: Position to search after; `0` searches from the start.
+    /// - Returns: The leaf, or `nil` when every later leaf is labelled.
+    func nextUnlabelledLeaf(after position: Int) -> Leaf? {
+        sortedLeaves.first { $0.position > position && !$0.isLabelled }
+    }
+
     /// Number of leaves with at least one label.
     var labelledLeafCount: Int {
         (leaves ?? []).filter(\.isLabelled).count

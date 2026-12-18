@@ -10,7 +10,9 @@
 //  LeafScoringView.swift
 //  Ilex
 //
-//  Labelling is a run: label a leaf, tap Next, repeat. An untouched leaf created by
+//  Labelling is a run: label a leaf, tap Next, repeat. The run first steps through
+//  the branch's unlabelled leaves (those cut from card photos), then adds new blank
+//  leaves for labelling without a photo. An untouched leaf created by
 //  this screen is removed when it closes, however it closes, so abandoned blank
 //  leaves never reach the data; a branch left with nothing on it goes too.
 //
@@ -64,7 +66,7 @@ struct LeafScoringView: View {
         }
         .onAppear {
             if leaf == nil {
-                leaf = branch.addLeaf(in: modelContext)
+                leaf = branch.nextUnlabelledLeaf(after: 0) ?? branch.addLeaf(in: modelContext)
             }
         }
         .onDisappear(perform: discardBlankLeaf)
@@ -110,14 +112,18 @@ struct LeafScoringView: View {
 
     private var header: String {
         let treeLabel = branch.tree?.label ?? ""
-        return String(localized: "Tree \(treeLabel) · \(branch.unitTitle) · \(branch.labelledLeafCount) labelled")
+        let total = branch.sortedLeaves.count
+        return String(localized: "Tree \(treeLabel) · \(branch.unitTitle) · \(branch.labelledLeafCount) of \(total) labelled")
     }
 
     // MARK: - Actions
 
     private func nextLeaf() {
         isEditingNotes = false
-        leaf = branch.addLeaf(in: modelContext)
+        let position = leaf?.position ?? 0
+        leaf = branch.nextUnlabelledLeaf(after: position)
+            ?? branch.nextUnlabelledLeaf(after: 0)
+            ?? branch.addLeaf(in: modelContext)
     }
 
     /// Removes the current leaf if this screen created it and nothing was recorded on it,

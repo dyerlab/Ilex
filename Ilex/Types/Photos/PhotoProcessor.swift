@@ -40,11 +40,30 @@ nonisolated enum PhotoProcessor {
         downscaledJPEG(from: data)
     }
 
+    /// Longest edge of a stored card photo: full detail for re-processing leaves later.
+    static let cardMaximumPixelSize = 4032
+    /// JPEG quality of a stored card photo.
+    static let cardJPEGQuality = 0.9
+
+    /// Re-encodes a card photo as an upright JPEG at near full resolution, off the main actor.
+    ///
+    /// - Parameter data: Encoded image data in any format ImageIO reads.
+    /// - Returns: JPEG data, or `nil` if the data isn't a readable image.
+    @concurrent
+    static func cardJPEG(from data: Data) async -> Data? {
+        downscaledJPEG(from: data, maximumPixelSize: cardMaximumPixelSize, quality: cardJPEGQuality)
+    }
+
     /// Synchronous core of ``storedJPEG(from:)``.
     ///
-    /// - Parameter data: Encoded image data.
+    /// - Parameters:
+    ///   - data: Encoded image data.
+    ///   - maximumPixelSize: Longest edge of the result.
+    ///   - quality: JPEG quality, 0–1.
     /// - Returns: Downscaled JPEG data, or `nil` if the data isn't a readable image.
-    static func downscaledJPEG(from data: Data) -> Data? {
+    static func downscaledJPEG(from data: Data,
+                               maximumPixelSize: Int = PhotoProcessor.maximumPixelSize,
+                               quality: Double = PhotoProcessor.jpegQuality) -> Data? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
         let thumbnailOptions: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
@@ -57,7 +76,7 @@ nonisolated enum PhotoProcessor {
         let output = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(output, UTType.jpeg.identifier as CFString, 1, nil)
         else { return nil }
-        let encodeOptions: [CFString: Any] = [kCGImageDestinationLossyCompressionQuality: jpegQuality]
+        let encodeOptions: [CFString: Any] = [kCGImageDestinationLossyCompressionQuality: quality]
         CGImageDestinationAddImage(destination, image, encodeOptions as CFDictionary)
         guard CGImageDestinationFinalize(destination) else { return nil }
         return output as Data

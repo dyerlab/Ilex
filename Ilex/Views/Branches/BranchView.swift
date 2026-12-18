@@ -20,7 +20,7 @@
 import SwiftData
 import SwiftUI
 
-/// One sampling unit of a tree: its leaves, labelling and notes.
+/// One sampling unit of a tree: card photos, leaves, labelling and notes.
 struct BranchView: View {
     @Environment(\.modelContext) private var modelContext
     let tree: Tree
@@ -30,6 +30,11 @@ struct BranchView: View {
 
     var body: some View {
         Form {
+            if let card = tree.samplingProtocol.card {
+                BranchCardSection(tree: tree, unit: unit, card: card) { branch in
+                    scoringBranch = branch
+                }
+            }
             leafSection
             Section("Notes") {
                 TextField("Notes about this \(tree.samplingProtocol.unitName.lowercased())",

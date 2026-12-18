@@ -47,6 +47,7 @@
   "card": {
     "title": "Holly herbivory card · letter",
     "markerSizeMM": 25.4,
+    "leafAreaMM": [-11, 20.5, 176.5, 207.5],
     "markers": [
       { "corner": "topLeft", "centerMM": [0, 0], "bits": ["#.#.", "#.##", ".##.", "...#"] },
       { "corner": "topRight", "centerMM": [165.1, 0], "bits": ["#...", ".##.", "..##", "..#."] },

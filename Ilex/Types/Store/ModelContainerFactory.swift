@@ -55,7 +55,11 @@ enum ModelContainerFactory {
                                                isStoredInMemoryOnly: true,
                                                cloudKitDatabase: .none)
         do {
-            return try ModelContainer(for: schema, configurations: configuration)
+            let container = try ModelContainer(for: schema, configurations: configuration)
+            // Nothing to save to disk, and an autosave observer outliving a test's container crashes the
+            // host app when the scene resigns active mid-run.
+            container.mainContext.autosaveEnabled = false
+            return container
         } catch {
             fatalError("Could not create the in-memory store: \(error)")
         }

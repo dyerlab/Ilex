@@ -52,6 +52,10 @@ struct Constants {
     static let photoMaximumHeight: CGFloat = 260
     /// Corner radius of a tree photo.
     static let photoCornerRadius: CGFloat = 12
+    /// Side of a list-row thumbnail.
+    static let thumbnailSize: CGFloat = 48
+    /// Corner radius of a list-row thumbnail.
+    static let thumbnailCornerRadius: CGFloat = 8
     /// Smallest and largest number of lines shown by a notes field.
     static let notesLineRange = 3...8
 }

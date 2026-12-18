@@ -20,6 +20,7 @@
 //  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
 //
 
+import CoreGraphics
 import Foundation
 
 /// One study's description: species, sampling units, leaf labels and card.
@@ -206,8 +207,18 @@ nonisolated struct CardSpec: Codable, Sendable, Hashable {
     let title: String
     /// Side of one square marker, border included, in millimetres.
     let markerSizeMM: Double
+    /// The area leaves are laid in, `[left, top, right, bottom]` in the markers' millimetre frame,
+    /// just inside the printed corner guides.
+    let leafAreaMM: [Double]
     /// The corner markers.
     let markers: [CardMarkerSpec]
+
+    /// ``leafAreaMM`` as a rectangle.
+    var leafArea: CGRect {
+        guard leafAreaMM.count == 4 else { return .zero }
+        return CGRect(x: leafAreaMM[0], y: leafAreaMM[1],
+                      width: leafAreaMM[2] - leafAreaMM[0], height: leafAreaMM[3] - leafAreaMM[1])
+    }
 }
 
 /// One corner marker: where its centre is and the bits that identify it.
