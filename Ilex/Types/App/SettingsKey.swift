@@ -31,6 +31,8 @@ nonisolated enum SettingsKey {
     static let targetReadings = "targetReadings"
     /// Number the next new tree gets; `0` means not set yet, so numbering continues from the highest tree.
     static let nextTreeNumber = "nextTreeNumber"
+    /// Raw value of the home map's `MapMarkerStyle`.
+    static let mapMarkers = "mapMarkers"
     /// Raw value of the home map's `MapAppearance`.
     static let mapAppearance = "mapAppearance"
     /// Time of the last completed export, as seconds since 1970; `0` means never.

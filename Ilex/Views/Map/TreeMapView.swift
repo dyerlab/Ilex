@@ -29,6 +29,7 @@ struct TreeMapView: View {
     @State private var selectedTreeID: PersistentIdentifier?
     @State private var permissionManager = CLLocationManager()
     @AppStorage(SettingsKey.mapAppearance) private var appearance = MapAppearance.standard
+    @AppStorage(SettingsKey.mapMarkers) private var markerStyle = MapMarkerStyle.sex
     let addTree: () -> Void
     let openTree: (Tree) -> Void
     let showList: () -> Void
@@ -41,9 +42,18 @@ struct TreeMapView: View {
         Map(position: $camera, selection: $selectedTreeID) {
             UserAnnotation()
             ForEach(locatedTrees) { tree in
-                Marker(tree.label, systemImage: "tree.fill", coordinate: tree.coordinate)
-                    .tint(.green)
+                switch markerStyle {
+                case .sex:
+                    let key = MapMarkerStyle.key(for: tree.sex)
+                    Marker(tree.label, monogram: Text(key.symbol), coordinate: tree.coordinate)
+                        .tint(key.color)
+                        .tag(tree.persistentModelID)
+                case .herbivory:
+                    Annotation(tree.label, coordinate: tree.coordinate) {
+                        HerbivoryMarker(summary: HerbivorySummary(leaves: tree.allLeaves))
+                    }
                     .tag(tree.persistentModelID)
+                }
             }
         }
         .mapStyle(appearance.mapStyle)
@@ -53,6 +63,12 @@ struct TreeMapView: View {
             MapScaleView()
         }
         .ignoresSafeArea()
+        .overlay(alignment: .bottomLeading) {
+            if !locatedTrees.isEmpty {
+                MapLegend(markers: markerStyle, categories: legendCategories)
+                    .padding()
+            }
+        }
         .navigationTitle("Ilex")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -68,6 +84,13 @@ struct TreeMapView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 // Less-used actions live in an overflow menu so the bar stays short.
                 Menu("More", systemImage: "ellipsis") {
+                    Picker("Show on Map", systemImage: markerStyle.systemImage, selection: $markerStyle) {
+                        ForEach(MapMarkerStyle.allCases) { style in
+                            Label { Text(style.title) } icon: { Image(systemName: style.systemImage) }
+                                .tag(style)
+                        }
+                    }
+                    .pickerStyle(.menu)
                     Button("Export", systemImage: "square.and.arrow.up", action: showExport)
                     Button("Settings", systemImage: "gearshape", action: showSettings)
                 }
@@ -94,6 +117,12 @@ struct TreeMapView: View {
 
     private var locatedTrees: [Tree] {
         trees.filter(\.hasLocation)
+    }
+
+    /// Categories present on the located trees, for the herbivory legend.
+    private var legendCategories: [HerbivoryCategory] {
+        guard markerStyle == .herbivory else { return [] }
+        return HerbivorySummary(leaves: locatedTrees.flatMap(\.allLeaves)).slices.map(\.category)
     }
 }
 

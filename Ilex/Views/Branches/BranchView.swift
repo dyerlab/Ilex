@@ -36,6 +36,7 @@ struct BranchView: View {
                 }
             }
             leafSection
+            HerbivorySummarySection(leaves: branch?.sortedLeaves ?? [])
             Section("Notes") {
                 TextField("Notes about this \(tree.samplingProtocol.unitName.lowercased())",
                           text: notesBinding,

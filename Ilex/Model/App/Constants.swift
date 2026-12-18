@@ -56,6 +56,34 @@ struct Constants {
     static let thumbnailSize: CGFloat = 48
     /// Corner radius of a list-row thumbnail.
     static let thumbnailCornerRadius: CGFloat = 8
+    /// Height of the photo at the top of the tree page.
+    static let heroHeight: CGFloat = 300
+    /// Diameter of the herbivory donut over the tree photo.
+    static let heroDonutSize: CGFloat = 124
+    /// Space between the donut and its glass circle.
+    static let heroDonutPadding: CGFloat = 8
+    /// Diameter of the herbivory donut at the top of the tree list.
+    static let studyDonutSize: CGFloat = 132
+    /// Height of one bar in the herbivory-by-sex chart.
+    static let sexBarHeight: CGFloat = 30
+    /// Size of the tree symbol on a tree without a photo.
+    static let heroPlaceholderSymbolSize: CGFloat = 110
+    /// Space between entries of the legend under the tree photo.
+    static let heroLegendSpacing: CGFloat = 12
+    /// Height of a herbivory pie on the tree and branch pages.
+    static let summaryChartHeight: CGFloat = 240
+    /// Space above and below a herbivory pie.
+    static let summaryChartPadding: CGFloat = 8
+    /// Diameter of a herbivory pie marker on the map.
+    static let mapPieSize: CGFloat = 34
+    /// White ring around a map pie marker.
+    static let mapPieRing: CGFloat = 3
+    /// Padding inside the map legend.
+    static let mapLegendPadding: CGFloat = 10
+    /// Corner radius of the map legend.
+    static let mapLegendCornerRadius: CGFloat = 14
+    /// Size of a colour swatch in the map legend.
+    static let mapLegendSwatch: CGFloat = 10
     /// Smallest and largest number of lines shown by a notes field.
     static let notesLineRange = 3...8
 }

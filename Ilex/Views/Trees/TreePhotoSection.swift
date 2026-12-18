@@ -19,7 +19,7 @@ import SwiftData
 import SwiftUI
 import UIKit
 
-/// The Photo section of the tree form: the tree's one photo, with take, choose and remove.
+/// The Photo section of the tree form: take, choose and remove the tree's one photo (shown in the hero).
 struct TreePhotoSection: View {
     @Environment(\.modelContext) private var modelContext
     let tree: Tree
@@ -31,10 +31,6 @@ struct TreePhotoSection: View {
 
     var body: some View {
         Section("Photo") {
-            if let photo = tree.photo {
-                TreePhotoImage(photo: photo)
-                    .listRowInsets(EdgeInsets())
-            }
             if isProcessing {
                 ProgressView("Preparing photo…")
             }

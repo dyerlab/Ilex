@@ -28,6 +28,15 @@ extension Tree {
         CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
     }
 
+    /// The position as "37.54071° N, 77.43602° W ± 3 m".
+    var coordinateText: String {
+        let format = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(5))
+        let lat = "\(abs(latitude).formatted(format))° \(latitude >= 0 ? "N" : "S")"
+        let lon = "\(abs(longitude).formatted(format))° \(longitude >= 0 ? "E" : "W")"
+        let accuracy = horizontalAccuracy.formatted(.number.precision(.fractionLength(0)))
+        return "\(lat), \(lon) ± \(accuracy) m"
+    }
+
     /// Stores an averaged position on the tree and records the edit.
     ///
     /// - Parameter position: The averaged GPS position.

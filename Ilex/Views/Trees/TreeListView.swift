@@ -31,15 +31,22 @@ struct TreeListView: View {
 
     var body: some View {
         List {
-            ForEach(filteredTrees) { tree in
-                NavigationLink(value: AppRoute.tree(tree)) {
-                    TreeRow(tree: tree)
-                }
-                .swipeActions {
-                    Button("Delete", systemImage: "trash") {
-                        treePendingDeletion = tree
+            StudySummarySection(trees: filteredTrees)
+            Section {
+                ForEach(filteredTrees) { tree in
+                    NavigationLink(value: AppRoute.tree(tree)) {
+                        TreeRow(tree: tree)
                     }
-                    .tint(.red)
+                    .swipeActions {
+                        Button("Delete", systemImage: "trash") {
+                            treePendingDeletion = tree
+                        }
+                        .tint(.red)
+                    }
+                }
+            } header: {
+                if !filteredTrees.isEmpty {
+                    Text("Trees")
                 }
             }
         }

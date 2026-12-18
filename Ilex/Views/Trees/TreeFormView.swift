@@ -46,6 +46,7 @@ struct TreeFormView: View {
 
     var body: some View {
         Form {
+            TreeHeroSection(tree: tree, isLocating: capture.isCapturing)
             Section("Tree") {
                 LabeledContent("Sex") {
                     Picker("Sex", selection: binding(\.sex)) {
@@ -74,6 +75,7 @@ struct TreeFormView: View {
             TreeLocationSection(tree: tree, capture: capture)
         }
         .navigationTitle("Tree \(tree.label)")
+        .navigationBarTitleDisplayMode(.inline)
         .task {
             guard capturesLocationOnAppear, !hasStartedAutomaticCapture, !tree.hasLocation else { return }
             hasStartedAutomaticCapture = true
