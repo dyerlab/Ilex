@@ -32,6 +32,8 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.targetReadings) private var targetReadings = LocationCapture.defaultTargetReadings
     @AppStorage(SettingsKey.nextTreeNumber) private var storedNextTreeNumber = 0
     @AppStorage(SettingsKey.lastExportDate) private var lastExportDate = 0.0
+    @AppStorage(SettingsKey.landCoverEnabled) private var landCoverEnabled = true
+    @AppStorage(SettingsKey.landCoverRadius) private var landCoverRadius = LandCoverService.defaultRadius
 
     // MARK: - Body
 
@@ -99,7 +101,31 @@ struct SettingsView: View {
                     couldn't be processed are always kept.
                     """)
             }
-            Section("Export") {
+            Section {
+                Toggle("Look up land cover", isOn: $landCoverEnabled)
+                if landCoverEnabled {
+                    Picker("Radius around each tree", selection: $landCoverRadius) {
+                        ForEach(LandCoverService.radiusOptions, id: \.self) { radius in
+                            Text("\(Int(radius)) m").tag(radius)
+                        }
+                    }
+                    Button("Clear Saved Land Cover", systemImage: "arrow.counterclockwise") {
+                        Task { await LandCoverService.shared.clearCache() }
+                    }
+                }
+            } header: {
+                Text("Land Cover")
+            } footer: {
+                Text("""
+                    Shows \(LandCoverService.product) land cover around located trees on the tree page and in \
+                    Explore. Tree positions are sent to the USGS land-cover service. Results are kept on this \
+                    phone only and can be looked up again at any time.
+                    """)
+            }
+            Section {
+                NavigationLink(value: AppRoute.export) {
+                    Label("Export Trees", systemImage: "square.and.arrow.up")
+                }
                 LabeledContent("Last export") {
                     if lastExportDate > 0 {
                         Text(Date(timeIntervalSince1970: lastExportDate), format: .dateTime)
@@ -107,6 +133,8 @@ struct SettingsView: View {
                         Text("Never")
                     }
                 }
+            } header: {
+                Text("Data")
             }
             Section("About") {
                 LabeledContent("Trees on this phone", value: trees.count, format: .number)

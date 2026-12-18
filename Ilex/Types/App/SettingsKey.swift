@@ -31,6 +31,10 @@ nonisolated enum SettingsKey {
     static let targetReadings = "targetReadings"
     /// Number the next new tree gets; `0` means not set yet, so numbering continues from the highest tree.
     static let nextTreeNumber = "nextTreeNumber"
+    /// Whether land cover is looked up around trees (sends their positions to USGS).
+    static let landCoverEnabled = "landCoverEnabled"
+    /// Radius of the land-cover circle, in metres.
+    static let landCoverRadius = "landCoverRadius"
     /// Raw value of the home map's `MapMarkerStyle`.
     static let mapMarkers = "mapMarkers"
     /// Raw value of the home map's `MapAppearance`.

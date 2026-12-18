@@ -73,6 +73,7 @@ struct TreeFormView: View {
             }
             branchSection
             TreeLocationSection(tree: tree, capture: capture)
+            TreeLandCoverSection(tree: tree)
         }
         .navigationTitle("Tree \(tree.label)")
         .navigationBarTitleDisplayMode(.inline)

@@ -63,6 +63,11 @@ struct TreeListView: View {
         .navigationTitle("Trees")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
+                NavigationLink(value: AppRoute.explore) {
+                    Label("Explore Data", systemImage: "chart.xyaxis.line")
+                }
+            }
+            ToolbarItem(placement: .primaryAction) {
                 Button("Add Tree", systemImage: "plus", action: addTree)
             }
         }

@@ -35,7 +35,6 @@ struct ContentView: View {
             TreeMapView(addTree: addTree,
                         openTree: { path.append(.tree($0)) },
                         showList: { path.append(.treeList) },
-                        showExport: { path.append(.export) },
                         showSettings: { path.append(.settings) })
                 .navigationDestination(for: AppRoute.self) { route in
                     switch route {
@@ -47,6 +46,8 @@ struct ContentView: View {
                         ExportView()
                     case .settings:
                         SettingsView()
+                    case .explore:
+                        ExploreView()
                     }
                 }
         }

@@ -51,13 +51,21 @@ struct HerbivoryMarker: View {
     }
 }
 
-/// The map's legend for the current marker style.
+/// The map's marker switch and the legend for the current marker style.
 struct MapLegend: View {
-    let markers: MapMarkerStyle
+    @Binding var markers: MapMarkerStyle
     let categories: [HerbivoryCategory]
 
     var body: some View {
         VStack(alignment: .leading, spacing: Constants.rowLineSpacing) {
+            Picker("Show on Map", selection: $markers) {
+                ForEach(MapMarkerStyle.allCases) { style in
+                    Text(style.title).tag(style)
+                }
+            }
+            .pickerStyle(.segmented)
+            .fixedSize()
+            .padding(.bottom, Constants.rowLineSpacing)
             switch markers {
             case .sex:
                 ForEach(MapMarkerStyle.sexKeys, id: \.symbol) { key in
@@ -73,8 +81,6 @@ struct MapLegend: View {
         .font(.caption)
         .padding(Constants.mapLegendPadding)
         .glassEffect(.regular, in: .rect(cornerRadius: Constants.mapLegendCornerRadius))
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text("Map legend"))
     }
 
     private func entry(color: Color, text: String) -> some View {

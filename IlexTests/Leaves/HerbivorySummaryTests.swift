@@ -68,6 +68,15 @@ struct HerbivorySummaryTests {
         #expect(HerbivorySummary.category(of: ["miner", "holes"], in: legacy)?.key == HerbivoryCategory.multipleKey)
     }
 
+    @Test func everyLabelOnItsOwnGivesACategory() {
+        for samplingProtocol in ProtocolLibrary.all {
+            for label in samplingProtocol.labels {
+                #expect(HerbivorySummary.category(of: [label.key], in: samplingProtocol) != nil,
+                        "\(samplingProtocol.id) v\(samplingProtocol.version): \(label.key)")
+            }
+        }
+    }
+
     @Test func eachDamageTypeHasItsOwnColour() {
         let damage = holly.labels.filter { $0.group == "herbivory" }
         let colors = damage.compactMap { HerbivorySummary.category(of: [$0.key], in: holly)?.color }

@@ -26,4 +26,6 @@ enum AppRoute: Hashable {
     case export
     /// The settings screen.
     case settings
+    /// Charts of herbivory, sex and land cover.
+    case explore
 }

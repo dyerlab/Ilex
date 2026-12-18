@@ -33,7 +33,6 @@ struct TreeMapView: View {
     let addTree: () -> Void
     let openTree: (Tree) -> Void
     let showList: () -> Void
-    let showExport: () -> Void
     let showSettings: () -> Void
 
     // MARK: - Body
@@ -65,7 +64,7 @@ struct TreeMapView: View {
         .ignoresSafeArea()
         .overlay(alignment: .bottomLeading) {
             if !locatedTrees.isEmpty {
-                MapLegend(markers: markerStyle, categories: legendCategories)
+                MapLegend(markers: $markerStyle, categories: legendCategories)
                     .padding()
             }
         }
@@ -73,27 +72,16 @@ struct TreeMapView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
+                Button("Tree List", systemImage: "list.bullet", action: showList)
+            }
+            ToolbarItem(placement: .topBarTrailing) {
                 // Labelled with the style it switches to, so the icon says what a tap will do.
                 Button(appearance.toggled.title, systemImage: appearance.toggled.systemImage) {
                     appearance = appearance.toggled
                 }
             }
             ToolbarItem(placement: .topBarTrailing) {
-                Button("Tree List", systemImage: "list.bullet", action: showList)
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                // Less-used actions live in an overflow menu so the bar stays short.
-                Menu("More", systemImage: "ellipsis") {
-                    Picker("Show on Map", systemImage: markerStyle.systemImage, selection: $markerStyle) {
-                        ForEach(MapMarkerStyle.allCases) { style in
-                            Label { Text(style.title) } icon: { Image(systemName: style.systemImage) }
-                                .tag(style)
-                        }
-                    }
-                    .pickerStyle(.menu)
-                    Button("Export", systemImage: "square.and.arrow.up", action: showExport)
-                    Button("Settings", systemImage: "gearshape", action: showSettings)
-                }
+                Button("Settings", systemImage: "gearshape", action: showSettings)
             }
             ToolbarItem(placement: .bottomBar) {
                 Button(action: addTree) {
@@ -130,7 +118,7 @@ struct TreeMapView: View {
 
 #Preview {
     NavigationStack {
-        TreeMapView(addTree: {}, openTree: { _ in }, showList: {}, showExport: {}, showSettings: {})
+        TreeMapView(addTree: {}, openTree: { _ in }, showList: {}, showSettings: {})
     }
     .modelContainer(ModelContainerFactory.makePreview())
 }

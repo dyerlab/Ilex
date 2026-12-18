@@ -70,6 +70,12 @@ struct Constants {
     static let heroPlaceholderSymbolSize: CGFloat = 110
     /// Space between entries of the legend under the tree photo.
     static let heroLegendSpacing: CGFloat = 12
+    /// Height of a chart on the Explore screen.
+    static let exploreChartHeight: CGFloat = 260
+    /// Height of each tree's bar in the Explore land-cover chart.
+    static let exploreRowHeight: CGFloat = 16
+    /// Width of the tree labels in the Explore land-cover chart.
+    static let exploreTreeLabelWidth: CGFloat = 56
     /// Height of a herbivory pie on the tree and branch pages.
     static let summaryChartHeight: CGFloat = 240
     /// Space above and below a herbivory pie.
